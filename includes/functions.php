@@ -88,6 +88,9 @@ function superwoo_get_settings() {
         'shop_filter_show_sort' => true,
         'enable_bundle_offers'  => true,
         'enable_cart_drawer'    => true,
+        // Keep existing Buy Now cart-preservation behavior enabled for
+        // current stores; this control is independent from the cart drawer.
+        'enable_buy_now_cart_preservation' => true,
         'enable_cart_recovery'  => true,
         'cart_recovery_abandonment_minutes' => 30,
         'cart_recovery_token_days' => 7,
@@ -133,6 +136,11 @@ function superwoo_get_settings() {
 
     $settings = get_option('superwoo_settings', []);
     $settings = wp_parse_args(is_array($settings) ? $settings : [], $defaults);
+    // Multi-currency checkout is not supported by the active plugin runtime.
+    // Keep the legacy option for migration/rollback visibility, but fail
+    // closed so display helpers and old settings cannot advertise converted
+    // prices while WooCommerce still charges its store currency.
+    $settings['enable_multi_currency'] = false;
     if (empty($settings['exchange_rate_api_url']) || false !== strpos((string) $settings['exchange_rate_api_url'], 'api.frankfurter.dev')) {
         $settings['exchange_rate_api_url'] = $currencylayer_api_url;
     }
@@ -310,10 +318,6 @@ function superwoo_health_report() {
 }
 
 function superwoo_format_selected_currency_amount($base_inr_amount) {
-    if (function_exists('superwoo_currency') && superwoo_currency()->is_enabled()) {
-        return superwoo_currency()->format_amount(superwoo_currency()->convert_amount($base_inr_amount));
-    }
-
     return wc_price($base_inr_amount);
 }
 
@@ -444,16 +448,11 @@ function superwoo_cart_item_pre_offer_price($cart_item) {
         return 0.0;
     }
 
-    // The currency integration records the catalog price before conversion.
-    // Bundle offers also save their starting price before changing set_price().
-    foreach (['_superwoo_base_inr_price', '_superwoo_offer_base_price'] as $key) {
-        if (isset($cart_item[$key])) {
-            $price = (float) $cart_item[$key];
-            if (function_exists('superwoo_currency') && superwoo_currency()->is_enabled()) {
-                $price = superwoo_currency()->convert_product_price($product, $price);
-            }
-            return $price;
-        }
+    // Offers save their starting price before changing set_price(). Currency
+    // markers are intentionally ignored because checkout currency conversion
+    // is not part of the active runtime.
+    if (isset($cart_item['_superwoo_offer_base_price'])) {
+        return (float) $cart_item['_superwoo_offer_base_price'];
     }
 
     return (float) $product->get_price('edit');
@@ -473,21 +472,32 @@ function superwoo_cart_item_subtotal_amount($item, $including_tax = false) {
             $base_price = $product->get_price('edit');
         }
         $base_price = (float) $base_price;
-        if (function_exists('superwoo_currency') && superwoo_currency()->is_enabled()) {
-            $base_price = superwoo_currency()->convert_product_price($product, $base_price);
-        }
     } else {
         $base_price = superwoo_cart_item_pre_offer_price($item);
     }
 
-    $base_display = (float) wc_get_price_to_display($product, ['price' => $base_price, 'qty' => $quantity]);
+    $base_display = superwoo_cart_price_to_display($product, $base_price, $quantity, $including_tax);
     $payable_line = array_key_exists('line_total', $item)
         ? (float) $item['line_total'] + ($including_tax ? (float) ($item['line_tax'] ?? 0) : 0.0)
-        : (float) wc_get_price_to_display($product, ['price' => $product->get_price('edit'), 'qty' => $quantity]);
+        : superwoo_cart_price_to_display($product, (float) $product->get_price('edit'), $quantity, $including_tax);
 
     // A custom cart price can exceed the saved base. Keep the row subtotal
     // at least as high as its payable amount, without inventing a discount.
     return max($base_display, $payable_line);
+}
+
+/** Format a cart amount using the cart's tax-display mode, not the shop mode. */
+function superwoo_cart_price_to_display($product, $price, $quantity = 1, $including_tax = false) {
+    if (!$product instanceof WC_Product) {
+        return 0.0;
+    }
+
+    $args = ['price' => (float) $price, 'qty' => max(1, (int) $quantity)];
+    if ($including_tax) {
+        return (float) wc_get_price_including_tax($product, $args);
+    }
+
+    return (float) wc_get_price_excluding_tax($product, $args);
 }
 
 /**

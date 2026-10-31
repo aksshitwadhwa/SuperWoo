@@ -40,6 +40,8 @@ $GLOBALS['summary_currency'] = new Summary_Currency();
 function WC() { return (object) ['cart' => $GLOBALS['summary_cart']]; }
 function superwoo_currency() { return $GLOBALS['summary_currency']; }
 function wc_get_price_to_display($product, $args) { return $args['price'] * $args['qty'] * ($GLOBALS['summary_cart']->including_tax ? 1.1 : 1); }
+function wc_get_price_including_tax($product, $args) { return $args['price'] * $args['qty'] * 1.1; }
+function wc_get_price_excluding_tax($product, $args) { return $args['price'] * $args['qty']; }
 function wc_get_price_decimals() { return 2; }
 function wc_price($amount) { return ($amount < 0 ? '-' : '') . 'INR' . number_format(abs($amount), 2, '.', ''); }
 function wp_kses_post($html) { return $html; }
@@ -100,7 +102,7 @@ $cart->tax = 0;
 $cart->total = 1076;
 $GLOBALS['summary_currency']->enabled = true;
 $summary = superwoo_cart_summary_amounts($cart);
-check($summary['subtotal'] === 1076.0 && $summary['discount'] === 0.0, 'currency-converted sale price was counted as a discount');
+check($summary['subtotal'] === 1076.0 && $summary['discount'] === 0.0, 'legacy currency setting changed the WooCommerce cart amount');
 
 $GLOBALS['summary_currency']->enabled = false;
 $cart->items = ['fee-discount' => ['data' => new WC_Product(100, 100), 'quantity' => 1, 'line_total' => 100]];
@@ -121,13 +123,13 @@ check(superwoo_cart_item_subtotal_amount($cart->items['sale-offer']) === 4396.0,
 check($summary['subtotal'] === 4396.0 && $summary['discount'] === 439.60, '10% offer savings were not calculated from the sale price and quantity');
 check(abs($summary['subtotal'] - $summary['discount'] - $cart->total) < 0.001, 'sale-price offer summary does not reconcile to the payable total');
 $GLOBALS['summary_currency']->enabled = true;
-check(superwoo_cart_item_pre_offer_price($offer_item) === 4396.0, 'pre-offer sale price was not converted for display currency');
-check(superwoo_cart_item_pre_offer_price(['data' => new WC_Product(2472, 1998), '_superwoo_base_inr_price' => 2100, '_superwoo_offer_base_price' => 2198]) === 4200.0, 'currency base price was not preferred over offer base price');
-$cart->items = ['currency-offer' => ['data' => new WC_Product(2472, 1998), '_superwoo_base_inr_price' => 2100, '_superwoo_offer_base_price' => 2100, 'quantity' => 2, 'line_total' => 7560]];
-$cart->merchandise = 7560;
-$cart->total = 7560;
+check(superwoo_cart_item_pre_offer_price($offer_item) === 2198.0, 'legacy currency setting changed the pre-offer price');
+check(superwoo_cart_item_pre_offer_price(['data' => new WC_Product(2472, 1998), '_superwoo_base_inr_price' => 2100, '_superwoo_offer_base_price' => 2198]) === 2198.0, 'legacy currency base marker overrode the active offer base');
+$cart->items = ['currency-offer' => ['data' => new WC_Product(2472, 1998), '_superwoo_base_inr_price' => 2100, '_superwoo_offer_base_price' => 2100, 'quantity' => 2, 'line_total' => 3780]];
+$cart->merchandise = 3780;
+$cart->total = 3780;
 $summary = superwoo_cart_summary_amounts($cart);
-check($summary['subtotal'] === 8400.0 && $summary['discount'] === 840.0, 'converted sale-price discount or quantity was wrong');
+check($summary['subtotal'] === 4200.0 && $summary['discount'] === 420.0, 'legacy currency settings changed offer subtotal or discount');
 $GLOBALS['summary_currency']->enabled = false;
 check(superwoo_cart_item_pre_offer_price(['data' => new WC_Product(2472, 1998)]) === 1998.0, 'cart item without an offer changed its displayed price');
 

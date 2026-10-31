@@ -86,6 +86,30 @@ class SuperWoo_Order_Recovery_Payment_Record {
         return get_option(self::claim_key($payment_id), false);
     }
 
+    /** Release only an uncompleted claim owned by this recovery record. */
+    private static function release_claims($payment_id, $record) {
+        $record_id = absint($record['id'] ?? 0);
+        $source_hash = (string) ($record['source_row_hash'] ?? '');
+        $claim = self::claim($payment_id);
+        if (is_array($claim)
+            && 'claimed' === ($claim['state'] ?? '')
+            && $record_id === absint($claim['record_id'] ?? 0)
+            && $source_hash !== ''
+            && hash_equals($source_hash, (string) ($claim['source_row_hash'] ?? ''))) {
+            delete_option(self::claim_key($payment_id));
+        }
+
+        $historical_id = absint($record['wc_order_id'] ?? 0);
+        $history_key = self::historical_claim_key($historical_id);
+        $history_claim = get_option($history_key, false);
+        if ($historical_id > 0
+            && is_array($history_claim)
+            && $record_id === absint($history_claim['record_id'] ?? 0)
+            && hash_equals(hash('sha256', (string) $payment_id), (string) ($history_claim['payment_id_hash'] ?? ''))) {
+            delete_option($history_key);
+        }
+    }
+
     /** Create payment-only review evidence; no product, gift, shipping or tax is invented. */
     public static function create($record, $rules, $actor_id, $evidence_mode = 'provider') {
         if (!current_user_can('manage_woocommerce')) {
@@ -136,17 +160,32 @@ class SuperWoo_Order_Recovery_Payment_Record {
             'payment_id_hash' => hash('sha256', $payment_id), 'record_id' => absint($record['id']),
             'claimed_at_utc' => gmdate('Y-m-d H:i:s'),
         ], '', false)) {
-            return new WP_Error('payment_record_historical_id_claimed', __('This historical WooCommerce ID was already claimed; reconcile both claims before retrying.', 'superwoo'));
+            self::release_claims($payment_id, $record);
+            return new WP_Error('payment_record_historical_id_claimed', __('This historical WooCommerce ID is already claimed by another recovery record. Review that record before retrying.', 'superwoo'));
         }
 
-        // A changed import or a newly visible order after the claim requires manual reconciliation.
-        $fresh = (new SuperWoo_Order_Recovery_Repository())->transaction(absint($record['id']));
-        if (!$fresh || !hash_equals((string) $record['source_row_hash'], (string) $fresh['source_row_hash'])) {
-            return new WP_Error('payment_record_source_changed', __('The import changed during approval; reconcile the claim before retrying.', 'superwoo'));
+        // A changed import or a newly visible order after the claim must not
+        // create a review record. Neither preflight failure has created an
+        // order, so release the claims acquired by this request.
+        try {
+            $fresh = (new SuperWoo_Order_Recovery_Repository())->transaction(absint($record['id']));
+            if (!$fresh || !hash_equals((string) $record['source_row_hash'], (string) $fresh['source_row_hash'])) {
+                self::release_claims($payment_id, $record);
+                return new WP_Error('payment_record_source_changed', __('The imported payment record changed during approval. Refresh the evidence and review it again.', 'superwoo'));
+            }
+            $fresh_match = SuperWoo_Order_Recovery_Classifier::find_existing_order($payment_id, absint($record['wc_order_id']), (string) ($record['wc_order_number'] ?? ''));
+            if (null === $fresh_match) {
+                // Continue to WooCommerce order construction below.
+            } else {
+                self::release_claims($payment_id, $record);
+                return new WP_Error('payment_record_order_changed', __('A matching WooCommerce order appeared during approval. Review that order before retrying.', 'superwoo'));
+            }
+        } catch (Throwable $error) {
+            self::release_claims($payment_id, $record);
+            return new WP_Error('payment_record_preflight_failed', __('Recovery preflight failed before order creation; the claim was released so the record can be retried.', 'superwoo'));
         }
-        $fresh_match = SuperWoo_Order_Recovery_Classifier::find_existing_order($payment_id, absint($record['wc_order_id']), (string) ($record['wc_order_number'] ?? ''));
-        if (null !== $fresh_match) { return new WP_Error('payment_record_order_changed', __('An order appeared during approval; reconcile the claim before retrying.', 'superwoo')); }
 
+        $order_save_started = false;
         try {
             $order = new WC_Order();
             $order->set_status(self::STATUS);
@@ -192,6 +231,9 @@ class SuperWoo_Order_Recovery_Payment_Record {
             $order->update_meta_data('_superwoo_recovery_imported_fee_minor', null === ($record['fee_minor'] ?? null) ? '' : (int) $record['fee_minor']);
             $order->update_meta_data('_superwoo_recovery_imported_fee_gst_minor', null === ($record['fee_gst_minor'] ?? null) ? '' : (int) $record['fee_gst_minor']);
             $order->update_meta_data('_superwoo_recovery_items_missing', 'yes');
+            // Once WooCommerce save begins, an exception may happen after the
+            // record was persisted. Keep the claim then to prevent duplicates.
+            $order_save_started = true;
             $order_id = $order->save();
             if (!$order_id) { return new WP_Error('payment_record_save_failed', __('WooCommerce did not save the review order; inspect the claim before retrying.', 'superwoo')); }
             update_option($key, [
@@ -203,6 +245,9 @@ class SuperWoo_Order_Recovery_Payment_Record {
             $repo->mark_recovered(absint($record['id']), absint($order_id));
             return absint($order_id);
         } catch (Throwable $error) {
+            if (!$order_save_started) {
+                self::release_claims($payment_id, $record);
+            }
             return new WP_Error('payment_record_save_failed', __('WooCommerce did not complete the review order; inspect the claim before retrying.', 'superwoo'));
         }
     }

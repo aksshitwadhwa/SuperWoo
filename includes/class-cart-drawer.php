@@ -39,7 +39,6 @@ class SuperWoo_Cart_Drawer {
         add_action('wp_ajax_nopriv_superwoo_add_cross_sell', [$this, 'ajax_add_cross_sell']);
         add_action('wp_ajax_superwoo_add_product_to_cart', [$this, 'ajax_add_product_to_cart']);
         add_action('wp_ajax_nopriv_superwoo_add_product_to_cart', [$this, 'ajax_add_product_to_cart']);
-        add_action('woocommerce_add_to_cart', [$this, 'enforce_active_add_quantity'], PHP_INT_MAX, 6);
     }
 
     public function enqueue_assets() {
@@ -185,14 +184,31 @@ class SuperWoo_Cart_Drawer {
             }
         }
 
+        $previous_quantity = max(1, absint($cart_item['quantity'] ?? 1));
+        $passed = apply_filters('woocommerce_update_cart_validation', true, $cart_item_key, $cart_item, $quantity);
+        if (!$passed) {
+            wp_send_json_error(['message' => $this->get_cart_error_message()], 400);
+        }
+
         $previous_offer_state = $this->get_offer_state();
 
-        if (!WC()->cart->set_quantity($cart_item_key, $quantity, false)) {
+        if (!$this->set_cart_item_quantity_safely(WC()->cart, $cart_item_key, $quantity, false)) {
             superwoo_log('Cart drawer quantity update failed', ['quantity' => $quantity], 'error');
             wp_send_json_error(['message' => __('This item could not be updated.', 'superwoo')], 400);
         }
 
-        $this->send_fragments($previous_offer_state, null, null, [$cart_item_key => $quantity], $cart_item_key);
+        // Match WooCommerce's cart-level stock validation as well as the
+        // per-line limit above. This catches separate variation/cart lines
+        // which share one managed stock quantity and held-stock reservations.
+        $stock_result = WC()->cart->check_cart_item_stock();
+        if (is_wp_error($stock_result)) {
+            $this->set_cart_item_quantity_safely(WC()->cart, $cart_item_key, $previous_quantity, false);
+            WC()->cart->calculate_totals();
+            $this->persist_cart_session();
+            wp_send_json_error(['message' => $stock_result->get_error_message()], 400);
+        }
+
+        $this->send_fragments($previous_offer_state, $this->get_customer_cart_quantities(), null, [$cart_item_key => $quantity], $cart_item_key);
     }
 
     /** A cached product page may carry an expired guest cart nonce. */
@@ -275,11 +291,11 @@ class SuperWoo_Cart_Drawer {
      */
     public function ajax_refresh_cart_drawer() {
         $this->verify_ajax();
-        // Opening the cart after Buy Now ends the isolated purchase flow.
-        // Restore and clear its snapshot so later callbacks cannot reapply an
-        // old cart over edits the shopper makes after cancelling checkout.
+        // This endpoint also runs in the background while Buy Now is active.
+        // Keep recovery available for late gateway requests. A regular cart
+        // edit or storefront navigation finalizes the snapshot instead.
         if (class_exists('SuperWoo_Buy_Now_Cart')) {
-            SuperWoo_Buy_Now_Cart::restore_pending(true);
+            SuperWoo_Buy_Now_Cart::restore_pending(false);
         }
         superwoo_log('Cart drawer refresh requested', ['cart_count' => superwoo_cart_count()]);
         $this->send_fragments();
@@ -292,6 +308,11 @@ class SuperWoo_Cart_Drawer {
         if (!$product_id) {
             superwoo_log('Cross-sell add rejected: missing product ID', [], 'warning');
             wp_send_json_error(['message' => __('Invalid product.', 'superwoo')], 400);
+        }
+
+        $passed = apply_filters('woocommerce_add_to_cart_validation', true, $product_id, 1, 0, []);
+        if (!$passed) {
+            wp_send_json_error(['message' => $this->get_cart_error_message()], 400);
         }
 
         $previous_offer_state = $this->get_offer_state();
@@ -365,10 +386,17 @@ class SuperWoo_Cart_Drawer {
             'product_id' => $product_id,
             'variation_id' => $variation_id,
             'quantity' => $expected_quantity,
+            'primary_add_seen' => false,
         ];
-        $added = WC()->cart->add_to_cart($product_id, $quantity, $variation_id, $variation);
-        if (!$added) {
+        $active_add_guard = [$this, 'guard_active_add_reentry'];
+        add_filter('woocommerce_add_to_cart_validation', $active_add_guard, PHP_INT_MIN, 6);
+        try {
+            $added = WC()->cart->add_to_cart($product_id, $quantity, $variation_id, $variation);
+        } finally {
+            remove_filter('woocommerce_add_to_cart_validation', $active_add_guard, PHP_INT_MIN);
             $this->active_add_protection = [];
+        }
+        if (!$added) {
             wp_send_json_error(['message' => $this->get_cart_error_message()], 400);
         }
 
@@ -380,12 +408,7 @@ class SuperWoo_Cart_Drawer {
             ? max(1, absint(WC()->cart->cart_contents[$added]['quantity']))
             : 0;
         if ($current_added_quantity !== $expected_quantity) {
-            // Do not call set_quantity() here. A third-party product-page hook
-            // re-enters add_to_cart() from WooCommerce quantity-update hooks,
-            // turning one requested unit back into two. This cart line belongs
-            // to the current AJAX request, so correct its payload directly and
-            // let the normal totals/session pass persist it below.
-            WC()->cart->cart_contents[$added]['quantity'] = $expected_quantity;
+            $this->set_cart_item_quantity_safely(WC()->cart, $added, $expected_quantity, false);
         }
         $protected_quantities = [$added => $expected_quantity];
         $allowed_quantities = $this->get_customer_cart_quantities();
@@ -404,26 +427,53 @@ class SuperWoo_Cart_Drawer {
         );
     }
 
-    public function enforce_active_add_quantity($cart_item_key, $product_id, $quantity, $variation_id, $variation, $cart_item_data) {
-        if (empty($this->active_add_protection) || !WC()->cart) {
-            return;
+    public function guard_active_add_reentry($passed, $product_id, $quantity, $variation_id = 0, $variation = [], $cart_item_data = []) {
+        if (empty($this->active_add_protection)) {
+            return $passed;
         }
 
         if (
             absint($product_id) !== absint($this->active_add_protection['product_id'] ?? 0)
             || absint($variation_id) !== absint($this->active_add_protection['variation_id'] ?? 0)
-            || !isset(WC()->cart->cart_contents[$cart_item_key])
         ) {
-            return;
+            return $passed;
         }
 
-        // This runs at the final add-to-cart priority. If another callback
-        // recursively adds the same product, both the nested and outer action
-        // passes end with the exact quantity requested by the customer.
-        WC()->cart->cart_contents[$cart_item_key]['quantity'] = max(
-            1,
-            absint($this->active_add_protection['quantity'] ?? 1)
-        );
+        // The first matching validation belongs to the customer's request.
+        // Reject recursive adds of the same line in the same AJAX call.
+        if (empty($this->active_add_protection['primary_add_seen'])) {
+            $this->active_add_protection['primary_add_seen'] = true;
+            return $passed;
+        }
+
+        return false;
+    }
+
+    /**
+     * Set a cart line through WooCommerce while temporarily rejecting a
+     * recursive same-product add from quantity-update callbacks.
+     */
+    private function set_cart_item_quantity_safely($cart, $cart_item_key, $quantity, $refresh = true) {
+        if (!is_object($cart) || empty($cart->cart_contents[$cart_item_key])) {
+            return false;
+        }
+
+        $cart_item = $cart->cart_contents[$cart_item_key];
+        $product_id = absint($cart_item['product_id'] ?? 0);
+        $variation_id = absint($cart_item['variation_id'] ?? 0);
+        $reentry_guard = static function ($passed, $candidate_product_id, $candidate_quantity, $candidate_variation_id = 0) use ($product_id, $variation_id) {
+            if (absint($candidate_product_id) === $product_id && absint($candidate_variation_id) === $variation_id) {
+                return false;
+            }
+            return $passed;
+        };
+
+        add_filter('woocommerce_add_to_cart_validation', $reentry_guard, PHP_INT_MIN, 6);
+        try {
+            return $cart->set_quantity($cart_item_key, max(1, absint($quantity)), $refresh);
+        } finally {
+            remove_filter('woocommerce_add_to_cart_validation', $reentry_guard, PHP_INT_MIN);
+        }
     }
 
     public function get_cross_sell_products() {
@@ -627,6 +677,14 @@ class SuperWoo_Cart_Drawer {
                 'code' => 'superwoo_invalid_nonce',
                 'message' => __('Security check failed.', 'superwoo'),
             ], 403);
+        }
+        $action = isset($_POST['action']) ? sanitize_key(wp_unslash($_POST['action'])) : '';
+        if (!$action && isset($_GET['wc-ajax'])) {
+            $action = sanitize_key(wp_unslash($_GET['wc-ajax'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        }
+        if (in_array($action, ['superwoo_update_cart_item', 'superwoo_remove_cart_item', 'superwoo_apply_cart_coupon', 'superwoo_remove_cart_coupon', 'superwoo_add_cross_sell', 'superwoo_add_product_to_cart'], true)
+            && class_exists('SuperWoo_Buy_Now_Cart')) {
+            SuperWoo_Buy_Now_Cart::restore_pending();
         }
     }
 
@@ -872,7 +930,7 @@ class SuperWoo_Cart_Drawer {
             $allowed_quantity = max(1, absint($allowed_quantities[$cart_item_key]));
             $current_quantity = max(1, absint($cart_item['quantity'] ?? 1));
             if ($current_quantity !== $allowed_quantity) {
-                WC()->cart->set_quantity($cart_item_key, $allowed_quantity, false);
+                $this->set_cart_item_quantity_safely(WC()->cart, $cart_item_key, $allowed_quantity, false);
                 $changed = true;
             }
         }
@@ -897,26 +955,30 @@ class SuperWoo_Cart_Drawer {
 
     private function send_fragments($previous_offer_state = null, $allowed_quantities = null, $diagnostic = null, $protected_quantities = [], $updated_item_key = null, $cart_notice = '') {
         wc_clear_notices();
+        if (null === $allowed_quantities) {
+            $allowed_quantities = $this->get_customer_cart_quantities();
+        }
 
         // Some third-party callbacks run during calculate_totals().  Run one
         // calculation only and restore the cart line(s) owned by this request at
         // the end of that hook, before WooCommerce derives totals and fragments.
         $quantity_protector = null;
-        if (!empty($protected_quantities)) {
-            $quantity_protector = static function ($cart) use ($protected_quantities) {
+        $expected_quantities = is_array($allowed_quantities) ? $allowed_quantities : [];
+        if (is_array($protected_quantities)) {
+            $expected_quantities = array_merge($expected_quantities, $protected_quantities);
+        }
+        if (!empty($expected_quantities)) {
+            $quantity_protector = function ($cart) use ($expected_quantities) {
                 if (!is_object($cart)) {
                     return;
                 }
 
-                foreach ($protected_quantities as $cart_item_key => $expected_quantity) {
+                foreach ($expected_quantities as $cart_item_key => $expected_quantity) {
                     $current_quantity = isset($cart->cart_contents[$cart_item_key]['quantity'])
                         ? max(1, absint($cart->cart_contents[$cart_item_key]['quantity']))
                         : 0;
                     if ($current_quantity && $current_quantity !== max(1, absint($expected_quantity))) {
-                        // This protector intentionally avoids public quantity
-                        // hooks; those hooks caused the duplicate addition this
-                        // request is protecting against.
-                        $cart->cart_contents[$cart_item_key]['quantity'] = max(1, absint($expected_quantity));
+                        $this->set_cart_item_quantity_safely($cart, $cart_item_key, $expected_quantity, false);
                     }
                 }
             };
@@ -928,8 +990,24 @@ class SuperWoo_Cart_Drawer {
             remove_action('woocommerce_before_calculate_totals', $quantity_protector, PHP_INT_MAX);
         }
 
-        if (null !== $allowed_quantities) {
-            $this->restore_customer_cart_quantities($allowed_quantities);
+        if (null !== $allowed_quantities && $this->restore_customer_cart_quantities($allowed_quantities)) {
+            // Quantity reconciliation must be reflected in the same totals
+            // snapshot stored in the session and returned to the browser.
+            // The end-of-hook guard keeps third-party callbacks from changing
+            // the retained customer quantities during this bounded pass.
+            $quantity_protector = function ($cart) use ($allowed_quantities, $protected_quantities) {
+                if (!is_object($cart)) {
+                    return;
+                }
+                foreach (array_merge($allowed_quantities, is_array($protected_quantities) ? $protected_quantities : []) as $key => $expected) {
+                    if (isset($cart->cart_contents[$key]['quantity']) && max(1, absint($cart->cart_contents[$key]['quantity'])) !== max(1, absint($expected))) {
+                        $this->set_cart_item_quantity_safely($cart, $key, $expected, false);
+                    }
+                }
+            };
+            add_action('woocommerce_before_calculate_totals', $quantity_protector, PHP_INT_MAX);
+            WC()->cart->calculate_totals();
+            remove_action('woocommerce_before_calculate_totals', $quantity_protector, PHP_INT_MAX);
         }
         $this->persist_cart_session();
 

@@ -7,6 +7,11 @@ defined('ABSPATH') || exit;
  */
 class SuperWoo_Buy_Now_Cart {
     private const SESSION_KEY = 'superwoo_buy_now_saved_cart_v1';
+    private const DISABLED_RECOVERY_WINDOW = 1800;
+    private $request_snapshot = null;
+    private $request_customer_id = null;
+    private $gateway_request = false;
+    private $preparing_product = false;
 
     public function hooks() {
         add_action('wp_ajax_superwoo_snapshot_buy_now_cart', [$this, 'ajax_snapshot_cart']);
@@ -14,15 +19,17 @@ class SuperWoo_Buy_Now_Cart {
         add_action('wp_ajax_superwoo_refresh_buy_now_nonce', [$this, 'ajax_refresh_snapshot_nonce']);
         add_action('wp_ajax_nopriv_superwoo_refresh_buy_now_nonce', [$this, 'ajax_refresh_snapshot_nonce']);
         add_filter('rest_dispatch_request', [$this, 'restore_before_regular_cart_api'], 4, 4);
+        add_filter('rest_dispatch_request', [$this, 'remember_before_razorpay_request'], 3, 4);
         add_filter('rest_dispatch_request', [$this, 'prepare_razorpay_order'], 5, 4);
         add_filter('rest_request_after_callbacks', [$this, 'restore_after_razorpay_request'], PHP_INT_MAX, 3);
+        add_filter('woocommerce_add_to_cart_validation', [$this, 'restore_before_customer_add'], 1);
         add_action('template_redirect', [$this, 'restore_before_cart_fragments'], -10);
         add_action('template_redirect', [$this, 'restore_on_storefront'], 0);
         add_action('wp_enqueue_scripts', [$this, 'enqueue_assets']);
     }
 
     public function enqueue_assets() {
-        if (!is_product()) {
+        if (!self::feature_enabled() || !is_product()) {
             return;
         }
         wp_enqueue_script('superwoo-buy-now-cart', SUPERWOO_URL . 'public/js/buy-now-cart.js', [], SUPERWOO_VERSION . '.' . filemtime(SUPERWOO_PATH . 'public/js/buy-now-cart.js'), true);
@@ -35,6 +42,9 @@ class SuperWoo_Buy_Now_Cart {
 
     /** Save the normal cart before Razorpay can start any checkout request. */
     public function ajax_snapshot_cart() {
+        if (!self::feature_enabled()) {
+            wp_send_json_error(['code' => 'superwoo_buy_now_disabled'], 410);
+        }
         $nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
         if (!$nonce || !wp_verify_nonce($nonce, 'superwoo_buy_now_snapshot')) {
             wp_send_json_error(['code' => 'superwoo_buy_now_invalid_nonce'], 403);
@@ -53,8 +63,9 @@ class SuperWoo_Buy_Now_Cart {
             wp_send_json_error(['code' => 'superwoo_buy_now_cart_unavailable'], 503);
         }
 
-        // Refresh on each confirmed Buy Now click so cart edits made since a
-        // prior cancelled/returned flow are not lost to a stale snapshot.
+        // A second attempt must not snapshot a temporary product left behind
+        // by the first attempt. Normal cart edits finalize recovery first.
+        self::restore_pending();
         $saved = $this->snapshot();
         WC()->session->set(self::SESSION_KEY, $saved);
         $stored = WC()->session->get(self::SESSION_KEY);
@@ -64,22 +75,57 @@ class SuperWoo_Buy_Now_Cart {
         if (is_callable([WC()->session, 'set_customer_session_cookie'])) {
             WC()->session->set_customer_session_cookie(true);
         }
+        // wp_send_json_success exits before WooCommerce's shutdown save. The
+        // browser may start its next request as soon as it receives that JSON.
+        // Commit the recovery copy before acknowledging the snapshot.
+        if (!self::persist_snapshot($saved)) {
+            wp_send_json_error(['code' => 'superwoo_buy_now_snapshot_not_saved'], 503);
+        }
         wp_send_json_success(['saved' => true, 'count' => count($saved['cart'])]);
     }
 
     public function ajax_refresh_snapshot_nonce() {
+        if (!self::feature_enabled()) {
+            wp_send_json_error(['code' => 'superwoo_buy_now_disabled'], 410);
+        }
         nocache_headers();
         wp_send_json_success(['nonce' => wp_create_nonce('superwoo_buy_now_snapshot')]);
     }
 
     /** A normal Store API cart read must never expose Razorpay's temporary cart. */
     public function restore_before_regular_cart_api($result, $request, $route, $handler) {
-        if (null !== $result || '/wc/store/v1/cart' !== $route || 'GET' !== $request->get_method() || !function_exists('wc_load_cart')) {
+        $method = $request->get_method();
+        if (null !== $result || !preg_match('#^/wc/store/v1/cart(?:/|$)#', $route)
+            || !in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true) || !function_exists('wc_load_cart')) {
             return $result;
         }
         wc_load_cart();
-        self::restore_pending(false);
+        self::restore_pending('GET' !== $method);
         return $result;
+    }
+
+    /** Retain the original independently of a gateway replacing its WC session object. */
+    public function remember_before_razorpay_request($result, $request, $route, $handler) {
+        if (null !== $result || 0 !== strpos($route, '/1cc/v1/') || !function_exists('wc_load_cart')) {
+            return $result;
+        }
+        wc_load_cart();
+        $this->gateway_request = true;
+        $this->request_snapshot = null;
+        $this->request_customer_id = null;
+        if (WC()->session) {
+            $this->request_snapshot = WC()->session->get(self::SESSION_KEY);
+            $this->request_customer_id = is_callable([WC()->session, 'get_customer_id']) ? (string) WC()->session->get_customer_id() : null;
+        }
+        return $result;
+    }
+
+    /** A regular customer add resumes the original cart before WooCommerce changes it. */
+    public function restore_before_customer_add($passed) {
+        if (!$this->gateway_request && !$this->preparing_product && $passed) {
+            self::restore_pending();
+        }
+        return $passed;
     }
 
     public function restore_before_cart_fragments() {
@@ -112,6 +158,13 @@ class SuperWoo_Buy_Now_Cart {
         }
         if (!WC()->cart || !WC()->session) {
             return new WP_Error('superwoo_buy_now_cart', __('Cart is unavailable. Please try again.', 'superwoo'), ['status' => 503]);
+        }
+
+        // The kill switch is authoritative for every new order request. A
+        // pending snapshot is handled separately by recovery hooks; it never
+        // authorizes this request to start a new temporary SuperWoo cart.
+        if (!self::feature_enabled()) {
+            return $result;
         }
 
         $product_id = isset($params['productId']) ? absint($params['productId']) : 0;
@@ -157,10 +210,25 @@ class SuperWoo_Buy_Now_Cart {
             // temporary Buy Now product after the gateway builds its order.
             $saved = $this->snapshot();
             WC()->session->set(self::SESSION_KEY, $saved);
+            if (!self::persist_snapshot($saved)) {
+                return new WP_Error('superwoo_buy_now_snapshot_not_saved', __('Buy Now could not safely preserve your cart. Please try again.', 'superwoo'), ['status' => 503]);
+            }
+        } elseif (!self::persisted_snapshot_matches(WC()->session, $saved)) {
+            // A concurrent cart request may have finalized or replaced this
+            // flow since its in-memory session was loaded. Never start a
+            // temporary checkout from an uncommitted/stale recovery copy.
+            return new WP_Error('superwoo_buy_now_snapshot_stale', __('Your cart changed during Buy Now. Please try again.', 'superwoo'), ['status' => 409]);
         }
+        $this->request_snapshot = $saved;
+        $this->request_customer_id = is_callable([WC()->session, 'get_customer_id']) ? (string) WC()->session->get_customer_id() : null;
 
         WC()->cart->empty_cart(false);
-        $added = WC()->cart->add_to_cart($product_id, $quantity, $variation_id, $variations);
+        $this->preparing_product = true;
+        try {
+            $added = WC()->cart->add_to_cart($product_id, $quantity, $variation_id, $variations);
+        } finally {
+            $this->preparing_product = false;
+        }
         if (!$added) {
             self::restore_pending();
             return new WP_Error('superwoo_buy_now_add_failed', __('The selected product could not be added to Buy Now.', 'superwoo'), ['status' => 400]);
@@ -174,12 +242,125 @@ class SuperWoo_Buy_Now_Cart {
         $keys = ['applied_coupons', 'chosen_shipping_methods', 'shipping_method_counts', 'previous_shipping_methods'];
         $saved = [
             'created_at' => time(),
+            'flow_id' => wp_generate_uuid4(),
             'cart' => WC()->cart->get_cart_for_session(),
         ];
         foreach ($keys as $key) {
             $saved[$key] = WC()->session->get($key);
         }
         return $saved;
+    }
+
+    private static function persist_snapshot($saved) {
+        $session = WC()->session;
+        if (!is_callable([$session, 'save_data'])) {
+            return false;
+        }
+        $session->save_data();
+        if (is_callable([$session, 'get_session']) && is_callable([$session, 'get_customer_id'])) {
+            $persisted = $session->get_session($session->get_customer_id(), false);
+            $persisted_snapshot = is_array($persisted) ? ($persisted[self::SESSION_KEY] ?? null) : null;
+            // WC_Session stores each value serialized inside the session row.
+            if (is_string($persisted_snapshot)) {
+                $persisted_snapshot = maybe_unserialize($persisted_snapshot);
+            }
+            return is_array($persisted_snapshot) && hash_equals(hash('sha256', serialize($saved)), hash('sha256', serialize($persisted_snapshot)));
+        }
+        return true;
+    }
+
+    /** Read the current durable session row rather than trusting a request-local copy. */
+    private static function persisted_session_data($session) {
+        if (!is_object($session) || !is_callable([$session, 'get_session']) || !is_callable([$session, 'get_customer_id'])) {
+            return null;
+        }
+        $data = $session->get_session($session->get_customer_id(), false);
+        if (is_string($data)) {
+            $data = maybe_unserialize($data);
+        }
+        if (!is_array($data)) {
+            return null;
+        }
+        foreach (['cart', 'applied_coupons', 'chosen_shipping_methods', 'shipping_method_counts', 'previous_shipping_methods', self::SESSION_KEY] as $key) {
+            if (isset($data[$key]) && is_string($data[$key])) {
+                $data[$key] = maybe_unserialize($data[$key]);
+            }
+        }
+        return $data;
+    }
+
+    private static function persisted_snapshot_matches($session, $snapshot) {
+        $data = self::persisted_session_data($session);
+        $persisted = is_array($data) ? ($data[self::SESSION_KEY] ?? null) : null;
+        if (is_string($persisted)) {
+            $persisted = maybe_unserialize($persisted);
+        }
+        return is_array($persisted)
+            && !empty($snapshot['flow_id'])
+            && isset($persisted['flow_id'])
+            && hash_equals((string) $snapshot['flow_id'], (string) $persisted['flow_id']);
+    }
+
+    private static function feature_enabled() {
+        $settings = function_exists('superwoo_get_settings') ? superwoo_get_settings() : [];
+        // Old settings arrays do not contain this key. The compatibility
+        // default is on so existing stores retain their current behavior.
+        return !array_key_exists('enable_buy_now_cart_preservation', $settings)
+            || !empty($settings['enable_buy_now_cart_preservation']);
+    }
+
+    private static function snapshot_is_current_and_recent($session, $snapshot) {
+        if (!is_array($snapshot) || empty($snapshot['flow_id']) || empty($snapshot['created_at'])) {
+            return false;
+        }
+        $created_at = absint($snapshot['created_at']);
+        if ($created_at > time() || (time() - $created_at) > self::DISABLED_RECOVERY_WINDOW) {
+            return false;
+        }
+        $data = self::persisted_session_data($session);
+        $persisted = is_array($data) ? ($data[self::SESSION_KEY] ?? null) : null;
+        if (is_string($persisted)) {
+            $persisted = maybe_unserialize($persisted);
+        }
+        if (!is_array($persisted) || empty($persisted['flow_id'])
+            || !hash_equals((string) $snapshot['flow_id'], (string) $persisted['flow_id'])
+            || !isset($data['cart'], $snapshot['cart']) || !is_array($data['cart']) || !is_array($snapshot['cart'])) {
+            return false;
+        }
+
+        // A matching flow id alone is insufficient: another request may have
+        // committed a cart edit while leaving the recovery marker untouched.
+        // In the disabled state, only treat a snapshot as current when the
+        // durable cart still equals the cart captured with that snapshot.
+        return hash_equals(hash('sha256', serialize($snapshot['cart'])), hash('sha256', serialize($data['cart'])));
+    }
+
+    /** Rehydrate the newest committed cart after another request superseded this Buy Now flow. */
+    private static function restore_persisted_cart($session, $data, $discard_snapshot_flow_id = '') {
+        if (!$data || !isset($data['cart']) || !is_array($data['cart']) || !WC()->cart) {
+            return false;
+        }
+        WC()->cart->empty_cart(false);
+        foreach (['cart', 'applied_coupons', 'chosen_shipping_methods', 'shipping_method_counts', 'previous_shipping_methods', self::SESSION_KEY] as $key) {
+            $value = $data[$key] ?? null;
+            if (self::SESSION_KEY === $key && '' !== $discard_snapshot_flow_id
+                && is_array($value) && isset($value['flow_id'])
+                && hash_equals((string) $discard_snapshot_flow_id, (string) $value['flow_id'])) {
+                $value = null;
+            }
+            if (array_key_exists($key, $data) && null !== $value) {
+                $session->set($key, $value);
+            } else {
+                $session->set($key, null);
+            }
+        }
+        WC()->cart->get_cart_from_session();
+        WC()->cart->calculate_totals();
+        WC()->cart->set_session();
+        if (isset(WC()->cart->session) && method_exists(WC()->cart->session, 'persistent_cart_update')) {
+            WC()->cart->session->persistent_cart_update();
+        }
+        return true;
     }
 
     public static function restore_pending($clear_snapshot = true) {
@@ -190,6 +371,25 @@ class SuperWoo_Buy_Now_Cart {
         if (!is_array($saved) || !isset($saved['cart']) || !is_array($saved['cart'])) {
             return false;
         }
+
+        if (!self::feature_enabled()) {
+            if (!self::snapshot_is_current_and_recent(WC()->session, $saved)) {
+                // A concurrently committed cart/session always wins. Never
+                // replay a stale in-memory Buy Now snapshot after the feature
+                // has been disabled.
+                $latest = self::persisted_session_data(WC()->session);
+                if (is_array($latest) && isset($latest['cart']) && is_array($latest['cart'])) {
+                    self::restore_persisted_cart(WC()->session, $latest, (string) ($saved['flow_id'] ?? ''));
+                } else {
+                    WC()->session->__unset(self::SESSION_KEY);
+                    if (is_callable([WC()->session, 'save_data'])) {
+                        WC()->session->save_data();
+                    }
+                }
+                return false;
+            }
+        }
+
         // Keep the saved snapshot until WooCommerce has rehydrated the cart.
         WC()->cart->empty_cart(false);
         foreach (['cart', 'applied_coupons', 'chosen_shipping_methods', 'shipping_method_counts', 'previous_shipping_methods'] as $key) {
@@ -214,11 +414,32 @@ class SuperWoo_Buy_Now_Cart {
      * Razorpay's order and shipping callbacks can replace or empty the cart.
      * Keep their response/order intact, then put the original cart back before
      * WooCommerce saves the request's session. Retain the snapshot until the
-     * shopper returns to the normal storefront or opens the cart drawer.
+     * shopper returns to the normal storefront or edits their normal cart.
      */
     public function restore_after_razorpay_request($response, $handler, $request) {
         if (method_exists($request, 'get_route') && 0 === strpos($request->get_route(), '/1cc/v1/')) {
+            $same_customer = null !== $this->request_customer_id
+                && function_exists('WC') && WC()->session && is_callable([WC()->session, 'get_customer_id'])
+                && $this->request_customer_id === (string) WC()->session->get_customer_id();
+            if ($same_customer && is_array($this->request_snapshot) && isset($this->request_snapshot['cart'])
+                && !self::persisted_snapshot_matches(WC()->session, $this->request_snapshot)) {
+                // A different request already committed a normal cart edit or
+                // began a newer Buy Now flow. Do not write this request's stale
+                // cart snapshot back over that state during Woo shutdown save.
+                $latest = self::persisted_session_data(WC()->session);
+                self::restore_persisted_cart(WC()->session, $latest);
+                $this->gateway_request = false;
+                return $response;
+            }
+            if (function_exists('WC') && WC()->session && is_array($this->request_snapshot) && isset($this->request_snapshot['cart'])
+                && $same_customer) {
+                $current = WC()->session->get(self::SESSION_KEY);
+                if (!is_array($current) || !isset($current['cart'])) {
+                    WC()->session->set(self::SESSION_KEY, $this->request_snapshot);
+                }
+            }
             self::restore_pending(false);
+            $this->gateway_request = false;
         }
         return $response;
     }

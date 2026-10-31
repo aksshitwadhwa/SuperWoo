@@ -85,8 +85,17 @@
                     return saveCart(true);
                 });
             }
-            throw new Error('cart_snapshot_failed');
+            var code = result.data && result.data.data && result.data.data.code;
+            throw new Error('superwoo_buy_now_disabled' === code ? code : 'cart_snapshot_failed');
         });
+    }
+
+    function replayOriginalBuyNow(button) {
+        preparing = false;
+        button.removeAttribute('aria-busy');
+        replaying = true;
+        button.click();
+        replaying = false;
     }
 
     // Razorpay binds its own click listener to this button. Hold that click
@@ -127,12 +136,15 @@
             } catch (error) {
                 // The server snapshot still protects the original cart.
             }
-            preparing = false;
-            button.removeAttribute('aria-busy');
-            replaying = true;
-            button.click();
-            replaying = false;
-        }).catch(function () {
+            replayOriginalBuyNow(button);
+        }).catch(function (error) {
+            // A page may have been cached before the merchant disabled cart
+            // preservation. Let Razorpay/the product's own Buy Now handler
+            // continue without taking or restoring a SuperWoo snapshot.
+            if (error && 'superwoo_buy_now_disabled' === error.message) {
+                replayOriginalBuyNow(button);
+                return;
+            }
             preparing = false;
             button.removeAttribute('aria-busy');
             showError(button, SuperWooBuyNowCart.error || 'Buy Now could not preserve your cart. Please try again.');

@@ -1,12 +1,12 @@
 {
   "name": "SuperWoo",
   "slug": "superwoo",
-  "version": "1.6.31",
+  "version": "1.6.35",
   "requires": "6.2",
   "requires_php": "7.4",
-  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.31.zip",
-  "sha256": "2e97b04c68b3cc6de4d179518e44aa2c9b4e3ef103a32fc59d8d30457294f08e",
-  "package_size": 318112,
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.35.zip",
+  "sha256": "41b3bd70241e285c59cc355eeb52a8668fdb63f91674e4c7523f5e4ddf202adb",
+  "package_size": 328858,
   "homepage": "https://digtize.com/plugins/superwoo/",
-  "description": "SuperWoo 1.6.31 restores and finalizes the original cart when customers return from Buy Now."
+  "description": "SuperWoo 1.6.35 includes Smart Cart quantity validation, Buy Now cart preservation recovery fixes and an independent Buy Now cart preservation control."
 }

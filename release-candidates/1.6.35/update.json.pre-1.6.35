@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.34",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.34.zip",
+  "sha256": "c2daec79c81d3d5f261717db3568d8c417e057d42be963a820d26114dd344ce8",
+  "package_size": 326329,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "SuperWoo 1.6.34 fixes cart quantity reconciliation, offer price recalculation, tax display, sale badges, and disables unsupported multi-currency display."
+}

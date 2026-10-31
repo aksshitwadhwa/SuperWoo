@@ -24,6 +24,7 @@ window.fetch=function(url,options){
  return new Promise(function(resolve){setTimeout(function(){
   var status=200,payload={success:true,data:{saved:true,count:2}};
   if(action==='superwoo_refresh_buy_now_nonce')payload={success:true,data:{nonce:'fresh'}};
+  else if(browserTest.mode==='disabled') {status=410;payload={success:false,data:{code:'superwoo_buy_now_disabled'}};}
   else if(browserTest.mode==='fail') {status=500;payload={success:false,data:{code:'cart_unavailable'}};}
   else if(browserTest.mode==='nonce'&&data.get('nonce')!=='fresh') {status=403;payload={success:false,data:{code:'superwoo_buy_now_invalid_nonce'}};}
   resolve({status:status,json:function(){return Promise.resolve(payload)}});
@@ -56,7 +57,11 @@ async function run(){
  browserTest.mode='nonce';button.click();await wait(150);
  assert(browserTest.gatewayClicks===3,'nonce refresh did not allow protected Buy Now');
  assert(browserTest.requests.slice(-3).map(function(item){return item.action}).join(',')==='superwoo_snapshot_buy_now_cart,superwoo_refresh_buy_now_nonce,superwoo_snapshot_buy_now_cart','nonce retry sequence incorrect');
- document.getElementById('result').textContent='PASS: Razorpay and theme Buy Now wait for snapshot, block failure, coalesce clicks and refresh nonce';
+ sessionStorage.removeItem('superwoo_buy_now_pending');
+ browserTest.mode='disabled';button.click();await wait(100);
+ assert(browserTest.gatewayClicks===4,'Razorpay Buy Now did not pass through after the independent feature was disabled');
+ assert(sessionStorage.getItem('superwoo_buy_now_pending')===null,'disabled Buy Now wrote a SuperWoo recovery marker');
+ document.getElementById('result').textContent='PASS: Razorpay and theme Buy Now wait for snapshot, block failures, coalesce clicks, refresh nonce, and pass through safely when preservation is disabled';
 }
 run().catch(function(error){document.getElementById('result').textContent='FAIL: '+error.message});
 </script></body></html>`;

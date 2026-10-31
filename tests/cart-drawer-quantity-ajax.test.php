@@ -6,6 +6,10 @@ class Test_Cart_Response extends Exception {
     public $payload;
     public function __construct($payload) { $this->payload = $payload; }
 }
+class SuperWoo_Buy_Now_Cart {
+    public static $restorations = [];
+    public static function restore_pending($clear = true) { self::$restorations[] = $clear; return false; }
+}
 class Test_Cart_Session {
     public $cookie_calls = 0;
     public $values = [];
@@ -38,6 +42,7 @@ class Test_Drawer_Cart {
         foreach ($GLOBALS['test_cart_hooks'] as $callback) { $callback($this); }
         $this->total = 269 * $this->cart_contents['item-key']['quantity'];
     }
+    public function check_cart_item_stock() { return true; }
     public function set_session() { $this->session_calls++; WC()->session->set('cart', $this->cart_contents); }
     public function remove_cart_item($key) { if (!isset($this->cart_contents[$key])) { return false; } unset($this->cart_contents[$key]); return true; }
     public function get_cart_hash() { return 'cart-hash'; }
@@ -52,12 +57,15 @@ class Test_Drawer_Cart {
 
 $GLOBALS['test_cart_hooks'] = [];
 $GLOBALS['registered_hooks'] = [];
+$GLOBALS['registered_filters'] = [];
 $GLOBALS['test_wc'] = (object) ['cart' => new Test_Drawer_Cart(), 'session' => new Test_Cart_Session()];
 function WC() { return $GLOBALS['test_wc']; }
 function superwoo_is_woocommerce_active() { return true; }
 function wp_unslash($value) { return $value; }
 function sanitize_text_field($value) { return (string) $value; }
+function sanitize_key($value) { return strtolower((string) $value); }
 function absint($value) { return abs((int) $value); }
+function is_wp_error($value) { return false; }
 function wp_verify_nonce($nonce, $action) { return $nonce === 'valid' && $action === 'superwoo_cart_nonce'; }
 function wp_create_nonce($action) { return $action === 'superwoo_cart_nonce' ? 'fresh-nonce' : ''; }
 function nocache_headers() {}
@@ -73,7 +81,17 @@ function add_action($hook, $callback, $priority = 10) {
     $GLOBALS['registered_hooks'][$hook][] = $callback;
     if ($hook === 'woocommerce_before_calculate_totals') { $GLOBALS['test_cart_hooks'][] = $callback; }
 }
-function add_filter($hook, $callback, $priority = 10) {}
+function add_filter($hook, $callback, $priority = 10, $accepted_args = 1) { $GLOBALS['registered_filters'][$hook][] = $callback; }
+function remove_filter($hook, $callback, $priority = 10) {
+    $GLOBALS['registered_filters'][$hook] = array_values(array_filter(
+        $GLOBALS['registered_filters'][$hook] ?? [],
+        static function ($item) use ($callback) { return $item !== $callback; }
+    ));
+}
+function apply_filters($hook, $value, ...$args) {
+    foreach ($GLOBALS['registered_filters'][$hook] ?? [] as $callback) { $value = $callback($value, ...$args); }
+    return $value;
+}
 function remove_action($hook, $callback, $priority = 10) {
     $GLOBALS['test_cart_hooks'] = array_values(array_filter($GLOBALS['test_cart_hooks'], static function ($item) use ($callback) { return $item !== $callback; }));
 }
@@ -82,7 +100,7 @@ function superwoo_cart_drawer_fragments($calculate_totals = true) {
     return ['.superwoo-cart-drawer__inner' => WC()->cart->get_cart_contents_count() . '|' . WC()->cart->total];
 }
 function superwoo_cart_drawer_inner_fragment_html($drawer = null, $include_cross_sells = true) {
-    if ($include_cross_sells && !WC()->cart->is_empty()) { throw new Exception('Quantity response rebuilt the recommendation cards.'); }
+    if ($include_cross_sells && !WC()->cart->is_empty() && ($_POST['action'] ?? '') !== 'superwoo_refresh_cart_drawer') { throw new Exception('Quantity response rebuilt the recommendation cards.'); }
     return WC()->cart->get_cart_contents_count() . '|' . WC()->cart->total;
 }
 function superwoo_cart_count() { return WC()->cart->get_cart_contents_count(); }
@@ -92,7 +110,7 @@ function wp_send_json_error($data, $status = 400) { throw new Test_Cart_Response
 require_once dirname(__DIR__) . '/includes/class-cart-drawer.php';
 
 function run_request($quantity, $key = 'item-key', $nonce = 'valid') {
-    $_POST = ['cart_item_key' => $key, 'quantity' => $quantity, 'nonce' => $nonce];
+    $_POST = ['action' => 'superwoo_update_cart_item', 'cart_item_key' => $key, 'quantity' => $quantity, 'nonce' => $nonce];
     try { (new SuperWoo_Cart_Drawer())->ajax_update_cart_item(); }
     catch (Test_Cart_Response $response) { return $response->payload; }
     throw new Exception('No AJAX response returned.');
@@ -110,6 +128,8 @@ check(WC()->cart->calculation_calls === 1 && WC()->cart->last_refresh_totals ===
 check(WC()->cart->session_calls === 1 && WC()->session->cookie_calls === 1, 'updated cart session not persisted');
 check(WC()->session->get('cart')['item-key']['quantity'] === 2, 'saved cart quantity did not match the response');
 check($GLOBALS['test_cart_hooks'] === [], 'temporary quantity protector was not removed');
+check(empty($GLOBALS['registered_filters']['woocommerce_add_to_cart_validation']), 'temporary quantity re-entry guard was not removed');
+check(SuperWoo_Buy_Now_Cart::$restorations === [true], 'quantity edit did not finalize recovery before changing the cart');
 
 $second = run_request(2);
 check($second['data']['fragments']['.superwoo-cart-drawer__inner'] === '2|538', 'repeat request changed the result');
@@ -123,8 +143,10 @@ unset(WC()->cart->cart_contents['item-key']['superwoo_free_gift']);
 
 $invalid = run_request(3, 'missing-key');
 check(!$invalid['success'] && WC()->cart->calculation_calls === $before, 'unknown key changed the cart');
+$restore_count = count(SuperWoo_Buy_Now_Cart::$restorations);
 $nonce = run_request(3, 'item-key', 'invalid');
 check(!$nonce['success'] && $nonce['status'] === 403, 'invalid nonce was accepted');
+check(count(SuperWoo_Buy_Now_Cart::$restorations) === $restore_count, 'invalid nonce finalized recovery');
 check($nonce['data']['code'] === 'superwoo_invalid_nonce', 'invalid nonce was not identified for safe retry');
 
 try { (new SuperWoo_Cart_Drawer())->ajax_refresh_cart_nonce(); }
@@ -163,5 +185,11 @@ check($drawer->get_delivery_progress()['message'] === 'Free delivery is applied 
 WC()->cart->shipping_calculated = false;
 $pending_delivery = $drawer->get_delivery_progress();
 check(!empty($pending_delivery) && empty($pending_delivery['applied']) && strpos($pending_delivery['message'], 'INR100') !== false, 'pending delivery progress disappeared before shipping rates were calculated');
+
+SuperWoo_Buy_Now_Cart::$restorations = [];
+$_POST = ['action' => 'superwoo_refresh_cart_drawer', 'nonce' => 'valid'];
+try { $drawer->ajax_refresh_cart_drawer(); }
+catch (Test_Cart_Response $response) { $refreshed = $response->payload; }
+check(!empty($refreshed['success']) && SuperWoo_Buy_Now_Cart::$restorations === [false], 'background drawer refresh discarded Buy Now recovery');
 
 echo "PASS: AJAX increase, decrease, remove at one, totals, session, rerun, gift guard, nonce and shipping notice checks\n";

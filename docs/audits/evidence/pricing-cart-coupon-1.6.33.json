@@ -1,0 +1,135 @@
+{
+  "checks": 36,
+  "results": {
+    "F1_stale_total_after_quantity_guard": {
+      "displayed_quantity_B": 1,
+      "reported_total": 200,
+      "recalculated_total": 150
+    },
+    "F2_cross_sell_validation_bypass": {
+      "cross_sell_success": true,
+      "calls_during_cross_sell": 0,
+      "normal_add_success": false
+    },
+    "F3a_quantity_validation_bypass": {
+      "success": true,
+      "validation_calls": 0,
+      "quantity": 3
+    },
+    "F3b_aggregate_stock": {
+      "stock": 3,
+      "accepted_cart_quantity": 4,
+      "ajax_success": true,
+      "woocommerce_stock_check": "rejected"
+    },
+    "F4_custom_price_freeze_no_offer_rules": {
+      "custom_price_requested": 120,
+      "total_with_superwoo_offers": 110,
+      "control_without_offer_hook": 120
+    },
+    "F5_tax_display_mismatch": {
+      "shop": "incl",
+      "cart": "excl",
+      "no_discount_applied": true,
+      "drawer": {
+        "subtotal": 118,
+        "discount": 18,
+        "fees": 0,
+        "tax": 18
+      },
+      "woocommerce_total": 118
+    },
+    "F5_tax_display_offer_hidden": {
+      "drawer": {
+        "subtotal": 106.2,
+        "discount": 0,
+        "fees": 0,
+        "tax": 0
+      },
+      "expected_subtotal": 118,
+      "expected_discount": 11.8,
+      "woocommerce_total": 106.2
+    },
+    "PASS_offer_coupon_controls": {
+      "base_5_items": 3745,
+      "offer_only": 3370.5,
+      "offer_plus_10_percent_coupon": 3033.45,
+      "after_coupon_removal": 3370.5,
+      "below_offer_threshold_4_items": 2996
+    },
+    "PASS_gift_and_paid_copy": {
+      "free_gift_line_total": 0,
+      "paid_copy_total": 269,
+      "cart_total": 2516
+    },
+    "PASS_native_coupon_matrix": {
+      "types": [
+        "percent",
+        "fixed_cart",
+        "fixed_product"
+      ],
+      "restrictions": [
+        "expiry",
+        "min_spend",
+        "max_spend",
+        "usage_limit",
+        "product_scope",
+        "exclude_sale",
+        "individual_use"
+      ],
+      "apply_remove_handlers": "passed"
+    },
+    "PASS_shipping": {
+      "merchandise": 500,
+      "shipping": 75,
+      "total": 575
+    },
+    "PASS_fee_summary": {
+      "positive_fee": 10,
+      "negative_fee_discount": 10,
+      "totals_reconcile": true
+    },
+    "F6_false_variable_discount_badge": {
+      "real_sale_variation_discount": 20,
+      "other_variation": "not on sale",
+      "displayed_badge": "-100%"
+    }
+  },
+  "audit_date": "2026-10-31",
+  "plugin_version": "1.6.33",
+  "runtime_archive_sha256": "a2140b8a093ba40501205e548e53488f50305b26026c722d0b53b5f7cf48510b",
+  "runtime_matches_release": true,
+  "environment": {
+    "wordpress": "7.1.4",
+    "woocommerce": "11.2.1",
+    "php": "8.5.11",
+    "site": "http://127.0.0.1:8770",
+    "database": "superwoo_phase14_candidate"
+  },
+  "currency_boot_observation": {
+    "plugin_version": "1.6.33",
+    "currency_enabled": true,
+    "selected_currency": "USD",
+    "actual_wc_currency": "INR",
+    "currency_filter_registered": false,
+    "price_restore_hook_registered": false,
+    "notice_for_3000": "&#36;30.00"
+  },
+  "cleanup": {
+    "audit_products_remaining": 0,
+    "audit_coupons_remaining": 0,
+    "audit_tax_classes_remaining": 0,
+    "settings_sha256": "16708407865b0b032b31332e0bff89d7114b8d0f9c4fb0b342d88ed8a8c0fed4"
+  },
+  "existing_tests": {
+    "standalone_php_scripts_passed": 27,
+    "node_browser_passed": 33,
+    "node_browser_failed": 0,
+    "offer_integration_checks_passed": 129,
+    "buy_now_integration_checks_passed": 26,
+    "runtime_php_lint_passed": 71,
+    "runtime_js_syntax_passed": 15
+  },
+  "production_changes": false,
+  "production_orders_or_payments_tested": false
+}

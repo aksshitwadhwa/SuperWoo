@@ -683,6 +683,9 @@ class SuperWoo_Bundle_Offers {
 
     private function apply_cart_offer($cart) {
         $this->restore_offer_base_prices($cart);
+        foreach ($cart->get_cart() as $cart_item_key => $cart_item) {
+            unset($cart->cart_contents[$cart_item_key]['_superwoo_offer_last_applied_price']);
+        }
         $customer_quantities = $this->get_customer_cart_quantities($cart);
         $selected = $this->get_selected_offer($cart);
         $selected_rule = $selected['rule'] ?? null;
@@ -733,6 +736,7 @@ class SuperWoo_Bundle_Offers {
             $bundle_price = round($current_price * (1 - $discount / 100), wc_get_rounding_precision());
             if ($bundle_price < $current_price) {
                 $product->set_price($bundle_price);
+                $cart->cart_contents[$cart_item_key]['_superwoo_offer_last_applied_price'] = (float) $bundle_price;
             }
         }
 
@@ -770,7 +774,7 @@ class SuperWoo_Bundle_Offers {
     /** A new cart session must use the product's current sale price. */
     public function reset_offer_base_price_from_session($cart_item) {
         $had_saved_price = false;
-        foreach (['_superwoo_offer_base_price', '_superwoo_base_inr_price', '_superwoo_current_inr_price', '_superwoo_currency'] as $key) {
+        foreach (['_superwoo_offer_base_price', '_superwoo_offer_last_applied_price', '_superwoo_base_inr_price', '_superwoo_current_inr_price', '_superwoo_currency'] as $key) {
             $had_saved_price = $had_saved_price || isset($cart_item[$key]);
             unset($cart_item[$key]);
         }
@@ -786,25 +790,46 @@ class SuperWoo_Bundle_Offers {
 
     /** One authoritative pre-offer amount for pricing and tier qualification. */
     private function get_offer_base_price($cart_item) {
-        foreach (['_superwoo_base_inr_price', '_superwoo_offer_base_price', '_superwoo_current_inr_price'] as $key) {
-            if (isset($cart_item[$key])) {
-                return (float) $cart_item[$key];
-            }
+        if (isset($cart_item['_superwoo_offer_base_price'])) {
+            return (float) $cart_item['_superwoo_offer_base_price'];
         }
         return (float) $cart_item['data']->get_price('edit');
     }
 
-    /** Restore pre-offer line prices so repeated totals passes cannot compound discounts. */
+    /**
+     * Restore our previous offer price without overwriting a newer price from
+     * another pricing integration. The marker records only the last value
+     * SuperWoo itself wrote. A different live value is treated as a newly
+     * supplied external base price for this calculation.
+     */
     private function restore_offer_base_prices($cart) {
         foreach ($cart->get_cart() as $cart_item_key => $cart_item) {
             if (!empty($cart_item['superwoo_free_gift']) || empty($cart_item['data']) || !($cart_item['data'] instanceof WC_Product)) {
                 continue;
             }
 
-            $base_price = $this->get_offer_base_price($cart_item);
+            $product = $cart_item['data'];
+            $live_price = (float) $product->get_price('edit');
+            $last_offer_price = isset($cart_item['_superwoo_offer_last_applied_price'])
+                ? (float) $cart_item['_superwoo_offer_last_applied_price'] : null;
+
+            if (null !== $last_offer_price && abs($live_price - $last_offer_price) > 0.000001) {
+                // An earlier-priority pricing callback supplied a different
+                // amount since SuperWoo's previous pass. Adopt it as the new
+                // base instead of restoring a stale cached amount.
+                $base_price = $live_price;
+            } elseif (null !== $last_offer_price) {
+                $base_price = $this->get_offer_base_price($cart_item);
+            } else {
+                // No SuperWoo discount is known to be active on this line.
+                // Treat the current product object price as authoritative;
+                // old cache keys alone must never freeze dynamic pricing.
+                $base_price = $live_price;
+            }
+
             $cart->cart_contents[$cart_item_key]['_superwoo_offer_base_price'] = $base_price;
 
-            $cart_item['data']->set_price($base_price);
+            $product->set_price($base_price);
         }
     }
 

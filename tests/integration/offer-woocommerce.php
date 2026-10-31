@@ -1,8 +1,8 @@
 <?php
-/** Run with wp eval-file against the socket-only disposable offer audit site. */
-if (!defined('WP_CLI') || !WP_CLI || !defined('DB_NAME') || DB_NAME !== 'superwoo_offer_audit'
-    || get_option('home') !== 'http://superwoo-offer-audit.test') {
-    throw new RuntimeException('This integration test is restricted to the disposable offer audit database/site.');
+/** Run with wp eval-file against the disposable Phase 14 candidate site. */
+if (!defined('WP_CLI') || !WP_CLI || !defined('DB_NAME') || !in_array(DB_NAME, ['superwoo_phase14_candidate', 'superwoo_phase2_hpos'], true)
+    || get_option('home') !== 'http://127.0.0.1:8770') {
+    throw new RuntimeException('This integration test is restricted to the disposable Phase 14 candidate database/site.');
 }
 if (!defined('DOING_AJAX')) { define('DOING_AJAX', true); }
 $plugin_root = dirname(__DIR__, 2);
@@ -14,6 +14,15 @@ $decimals = $baseline ? 0 : 2;
 add_filter('pre_option_woocommerce_price_num_decimals', static function () use (&$decimals) { return $decimals; });
 add_filter('pre_option_woocommerce_currency', static function () { return 'INR'; });
 add_filter('pre_option_woocommerce_enable_coupons', static function () { return 'yes'; });
+
+class SuperWoo_Offer_Audit_Session extends WC_Session_Handler {
+    public function for_customer($id) {
+        $this->_customer_id = $id;
+        $this->_has_cookie = true;
+        $this->_data = $this->get_session($id, []);
+        return $this;
+    }
+}
 
 function audit_product($name, $regular, $sale = null) {
     $product = new WC_Product_Simple();
@@ -27,15 +36,31 @@ function audit_product($name, $regular, $sale = null) {
     $product->save();
     return $product;
 }
-$paid = audit_product('Audit Hair Boost', 1035, 749);
-$gift = audit_product('Audit gift', 265);
+$old_cart = WC()->cart;
+$old_session = WC()->session;
+$session_id = 'offer_audit_' . bin2hex(random_bytes(10));
+WC()->session = (new SuperWoo_Offer_Audit_Session())->for_customer($session_id);
+WC()->cart = new WC_Cart();
+$products = [];
+$coupon = null;
+$orders_before = array_map('absint', wc_get_orders(['limit' => -1, 'return' => 'ids']));
+$paid = null;
+$gift = null;
+$offers = null;
 $rules = [
-    ['id'=>'gift','title'=>'Gift','enabled'=>true,'priority'=>4,'offer_type'=>'price_gift','applies_to'=>'global','min_amount'=>2000,'max_amount'=>2999,'free_product_ids'=>[$gift->get_id()]],
+    ['id'=>'gift','title'=>'Gift','enabled'=>true,'priority'=>4,'offer_type'=>'price_gift','applies_to'=>'global','min_amount'=>2000,'max_amount'=>2999,'free_product_ids'=>[]],
     ['id'=>'ten','title'=>'10%','enabled'=>true,'priority'=>3,'offer_type'=>'price_discount','applies_to'=>'global','min_amount'=>3000,'max_amount'=>7000,'discount'=>10],
     ['id'=>'fifteen','title'=>'15%','enabled'=>true,'priority'=>2,'offer_type'=>'price_discount','applies_to'=>'global','min_amount'=>7001,'max_amount'=>14000,'discount'=>15],
     ['id'=>'twenty','title'=>'20%','enabled'=>true,'priority'=>1,'offer_type'=>'price_discount','applies_to'=>'global','min_amount'=>14001,'max_amount'=>0,'discount'=>20],
 ];
 add_filter('pre_option_pbi_bundle_rules', static function () use (&$rules) { return $rules; });
+
+try {
+$paid = audit_product('Audit Hair Boost', 1035, 749);
+$products[] = $paid;
+$gift = audit_product('Audit gift', 265);
+$products[] = $gift;
+$rules[0]['free_product_ids'] = [$gift->get_id()];
 $offers = new SuperWoo_Bundle_Offers();
 $offers->hooks();
 wc_load_cart();
@@ -87,6 +112,7 @@ $decimals = 2;
 foreach ([[1999,null],[2000,'gift'],[2999,'gift'],[2999.99,null],[3000,'ten'],[7000,'ten'],[7000.01,null],[7001,'fifteen'],[14000,'fifteen'],[14000.01,null],[14001,'twenty']] as [$amount,$tier]) {
     $cart->empty_cart(false);
     $boundary = audit_product('Boundary ' . $amount, $amount);
+    $products[] = $boundary;
     $cart->add_to_cart($boundary->get_id(),1);
     audit_expect($offers->get_selected_offer($cart)['rule']['id'] ?? null,$tier,'configured tier boundary '.$amount);
 }
@@ -120,5 +146,12 @@ WC()->session->set('cart_totals',$totals);
 $cart->get_cart_from_session();
 audit_expect((float) $cart->get_total('edit'),3370.50,'old session refreshed from current catalog sale price');
 audit_expect($offers->get_cart_subtotal_excluding_gifts($cart),3745,'old session qualification base');
-audit_expect(count(wc_get_orders(['limit'=>1,'return'=>'ids'])),0,'integration did not create orders');
+audit_expect(array_map('absint', wc_get_orders(['limit' => -1, 'return' => 'ids'])), $orders_before, 'integration did not create orders');
 echo 'PASS: ' . $GLOBALS['offer_runtime_checks'] . " real WooCommerce offer checks; no checkout, order, or payment executed\n";
+} finally {
+    if ($coupon instanceof WC_Coupon && $coupon->get_id()) { wp_delete_post($coupon->get_id(), true); }
+    foreach ($products as $product) { $product->delete(true); }
+    (new SuperWoo_Offer_Audit_Session())->delete_session($session_id);
+    WC()->cart = $old_cart;
+    WC()->session = $old_session;
+}

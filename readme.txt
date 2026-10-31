@@ -4,7 +4,7 @@ Tags: woocommerce, cart drawer, product benefits, faq, bundle discounts
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.32
+Stable tag: 1.6.35
 License: GPLv2 or later
 
 SuperWoo adds WooCommerce product benefit icons, how-to content, product FAQs, shoppable videos, bundle offer rules, cart notices, and an AJAX cart drawer.
@@ -57,6 +57,20 @@ Elementor:
 5. Configure offer rules under WooCommerce > Offers.
 
 == Changelog ==
+
+= 1.6.35 =
+* Add an independent Buy Now cart-preservation control with safe, freshness-checked handling of in-flight snapshots.
+* Harden quantity re-entry/stock rollback and durable Buy Now session concurrency; release only incomplete Order Recovery claims before order save begins.
+
+= 1.6.34 =
+* Reconcile cart quantity updates and totals after WooCommerce validation and stock checks.
+* Preserve external dynamic prices during offer recalculation and prevent repeated discounts.
+* Align cart price summaries with WooCommerce tax display settings and correct variable-product sale badges.
+* Disable unsupported multi-currency display controls and use the WooCommerce store currency consistently.
+
+= 1.6.33 =
+* Persist the original cart before acknowledging Buy Now so its checkout request cannot race the session save.
+* Retain recovery through background cart refreshes and gateway session replacement; restore the original cart before repeated Buy Now attempts and normal cart edits.
 
 = 1.6.32 =
 * Improve progress-bar label contrast across both the filled and unfilled track.

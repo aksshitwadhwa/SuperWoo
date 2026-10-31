@@ -1,44 +1,5 @@
 <?php defined('ABSPATH') || exit; ?>
 <?php
-$enabled_currency_codes = function_exists('superwoo_currency') ? superwoo_currency()->get_enabled_currencies($settings) : ['INR'];
-$currency_labels = [
-    'INR' => 'INR(₹)',
-    'USD' => 'USD($)',
-    'EUR' => 'EUR(€)',
-    'GBP' => 'GBP(£)',
-    'AED' => 'AED(AED)',
-    'SAR' => 'SAR(SAR)',
-    'AUD' => 'AUD(A$)',
-    'CAD' => 'CAD(C$)',
-    'SGD' => 'SGD(S$)',
-    'NZD' => 'NZD(NZ$)',
-    'JPY' => 'JPY(¥)',
-];
-$currency_names = [
-    'INR' => __('Indian Rupee', 'superwoo'),
-    'USD' => __('US Dollar', 'superwoo'),
-    'EUR' => __('Euro', 'superwoo'),
-    'GBP' => __('British Pound', 'superwoo'),
-    'AED' => __('UAE Dirham', 'superwoo'),
-    'SAR' => __('Saudi Riyal', 'superwoo'),
-    'AUD' => __('Australian Dollar', 'superwoo'),
-    'CAD' => __('Canadian Dollar', 'superwoo'),
-    'SGD' => __('Singapore Dollar', 'superwoo'),
-    'NZD' => __('New Zealand Dollar', 'superwoo'),
-    'JPY' => __('Japanese Yen', 'superwoo'),
-];
-$enabled_currency_parts = [];
-foreach ($enabled_currency_codes as $code) {
-    $enabled_currency_parts[] = $currency_labels[$code] ?? $code;
-}
-$enabled_currency_value = implode(',', $enabled_currency_parts);
-$manual_rates = is_array($settings['manual_exchange_rates'] ?? null) ? $settings['manual_exchange_rates'] : [];
-$manual_rates_value = '';
-foreach ($manual_rates as $code => $rate) {
-    $manual_rates_value .= strtoupper($code) . '=' . $rate . "\n";
-}
-$exchange_rate_cache_hours = max(1, (int) ceil(absint($settings['exchange_rate_cache_minutes']) / 60));
-$suggested_currency_text = implode(', ', array_values($currency_labels));
 $active_tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'general';
 $active_tab = in_array($active_tab, ['general', 'cart', 'appearance', 'currency', 'meta_tracking'], true) ? $active_tab : 'general';
 ?>
@@ -214,6 +175,13 @@ $active_tab = in_array($active_tab, ['general', 'cart', 'appearance', 'currency'
         <div id="superwoo-cart-settings" class="superwoo-settings-panel <?php echo 'cart' === $active_tab ? 'is-active' : ''; ?>" data-superwoo-settings-panel="cart">
             <table class="form-table" role="presentation">
                 <tr>
+                    <th scope="row"><?php esc_html_e('Buy Now Cart Preservation', 'superwoo'); ?></th>
+                    <td>
+                        <label><input type="checkbox" name="enable_buy_now_cart_preservation" value="1" <?php checked(!empty($settings['enable_buy_now_cart_preservation'])); ?>> <?php esc_html_e('Restore the existing cart after product-page Buy Now', 'superwoo'); ?></label>
+                        <p class="description"><?php esc_html_e('Independent of Smart Cart and Offers. When off, SuperWoo leaves Buy Now cart handling to WooCommerce and the gateway. Recent in-flight recovery is used only if the durable cart still matches; stale snapshots yield to the latest committed cart.', 'superwoo'); ?></p>
+                    </td>
+                </tr>
+                <tr>
                     <th scope="row"><?php esc_html_e('Cart Drawer', 'superwoo'); ?></th>
                     <td>
                         <fieldset>
@@ -279,71 +247,9 @@ $active_tab = in_array($active_tab, ['general', 'cart', 'appearance', 'currency'
             <div class="superwoo-currency-card">
                 <div class="superwoo-currency-card__header">
                     <h2><?php esc_html_e('Multi Currency Settings', 'superwoo'); ?></h2>
-                    <p><?php esc_html_e('Show course and workshop prices in the visitor currency using exchange rates, with optional per-item extra amounts.', 'superwoo'); ?></p>
+                    <p><?php esc_html_e('Multi-currency pricing is currently unavailable in SuperWoo.', 'superwoo'); ?></p>
                 </div>
-
-                <table class="form-table superwoo-currency-table" role="presentation">
-                    <tr>
-                        <th scope="row"><?php esc_html_e('Enable Multi Currency', 'superwoo'); ?></th>
-                        <td>
-                            <label><input type="checkbox" name="enable_multi_currency" value="1" <?php checked(!empty($settings['enable_multi_currency'])); ?>> <?php esc_html_e('Show enabled currencies and charge checkout in the selected currency.', 'superwoo'); ?></label>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="default_currency"><?php esc_html_e('Default Currency', 'superwoo'); ?></label></th>
-                        <td>
-                            <select id="default_currency" name="default_currency" class="regular-text">
-                                <?php foreach ($enabled_currency_codes as $code) : ?>
-                                    <option value="<?php echo esc_attr($code); ?>" <?php selected($settings['default_currency'], $code); ?>>
-                                        <?php echo esc_html(sprintf('%1$s - %2$s', $code, $currency_names[$code] ?? $code)); ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                            <p class="description"><?php esc_html_e('Base pricing is still read from INR amounts. Other currencies are converted from this base.', 'superwoo'); ?></p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="enabled_currency_codes"><?php esc_html_e('Enabled Currencies', 'superwoo'); ?></label></th>
-                        <td>
-                            <input type="text" id="enabled_currency_codes" name="enabled_currency_codes" class="large-text" value="<?php echo esc_attr($enabled_currency_value); ?>" placeholder="INR(₹),USD($),EUR(€)">
-                            <p class="description"><?php esc_html_e('Comma-separated ISO currency codes. The base currency is always enabled automatically.', 'superwoo'); ?></p>
-                            <p class="description"><?php echo esc_html($suggested_currency_text); ?></p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><?php esc_html_e('Location Currency Detection', 'superwoo'); ?></th>
-                        <td>
-                            <label><input type="checkbox" name="currency_auto_detect" value="1" <?php checked(!empty($settings['currency_auto_detect'])); ?>> <?php esc_html_e('Automatically choose currency from visitor IP/location when available. If no location is detected, INR is used.', 'superwoo'); ?></label>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="exchange_rate_api_url"><?php esc_html_e('Exchange Rate API URL', 'superwoo'); ?></label></th>
-                        <td>
-                            <input type="text" id="exchange_rate_api_url" name="exchange_rate_api_url" class="large-text" value="<?php echo esc_attr($settings['exchange_rate_api_url']); ?>" placeholder="https://api.currencylayer.com/live?access_key={api_key}&source={base}&currencies={symbols}">
-                            <p class="description"><?php esc_html_e('Use Currencylayer placeholders: {api_key}, {base}, and {symbols}. Default endpoint: /live with source=INR and currencies limited to enabled codes.', 'superwoo'); ?></p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="exchange_rate_api_key"><?php esc_html_e('Exchange Rate API Key', 'superwoo'); ?></label></th>
-                        <td>
-                            <input type="password" id="exchange_rate_api_key" name="exchange_rate_api_key" class="regular-text" value="<?php echo esc_attr($settings['exchange_rate_api_key']); ?>" autocomplete="new-password">
-                            <p class="description"><?php esc_html_e('Required by Currencylayer as the access_key value.', 'superwoo'); ?></p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="exchange_rate_cache_hours"><?php esc_html_e('Rate Cache Hours', 'superwoo'); ?></label></th>
-                        <td>
-                            <input type="number" id="exchange_rate_cache_hours" name="exchange_rate_cache_hours" class="small-text" min="1" step="1" value="<?php echo esc_attr($exchange_rate_cache_hours); ?>">
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="manual_exchange_rates"><?php esc_html_e('Manual Fallback Rates', 'superwoo'); ?></label></th>
-                        <td>
-                            <textarea id="manual_exchange_rates" name="manual_exchange_rates" rows="6" class="large-text code" placeholder="USD=0.012&#10;EUR=0.011&#10;AED=0.044"><?php echo esc_textarea(trim($manual_rates_value)); ?></textarea>
-                            <p class="description"><?php esc_html_e('One per line: CODE=rate, where rate means 1 INR equals that currency. Used when the API has no rate for a currency.', 'superwoo'); ?></p>
-                        </td>
-                    </tr>
-                </table>
+                <div class="notice notice-warning inline"><p><?php esc_html_e('SuperWoo will use WooCommerce’s store currency for product, cart, offer, coupon, tax, shipping and checkout amounts. Legacy multi-currency settings are preserved but ignored; no converted price is shown or charged.', 'superwoo'); ?></p></div>
             </div>
         </div>
 

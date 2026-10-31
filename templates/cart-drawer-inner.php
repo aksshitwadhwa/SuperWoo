@@ -47,13 +47,11 @@
                 $is_free_gift = !empty($cart_item['superwoo_free_gift']);
                 $quantity = max(1, absint($cart_item['quantity'] ?? 1));
                 $line_subtotal = superwoo_cart_item_subtotal_amount($cart_item, $cart->display_prices_including_tax());
-                $unit_price = (float) wc_get_price_to_display($product, ['price' => (float) $product->get_price('edit')]);
+                $cart_includes_tax = $cart->display_prices_including_tax();
+                $unit_price = superwoo_cart_price_to_display($product, (float) $product->get_price('edit'), 1, $cart_includes_tax);
                 $regular_price = (float) $product->get_regular_price('edit');
 
-                if (function_exists('superwoo_currency') && superwoo_currency()->is_enabled()) {
-                    $regular_price = superwoo_currency()->convert_product_price($product, $regular_price);
-                }
-                $regular_unit_price = $regular_price > 0 ? (float) wc_get_price_to_display($product, ['price' => $regular_price]) : 0;
+                $regular_unit_price = $regular_price > 0 ? superwoo_cart_price_to_display($product, $regular_price, 1, $cart_includes_tax) : 0;
                 $show_sale_price = !$is_free_gift && $product->is_on_sale() && $regular_unit_price > $unit_price;
                 $sale_percent = $show_sale_price && $regular_unit_price > 0
                     ? (int) round((($regular_unit_price - $unit_price) / $regular_unit_price) * 100)

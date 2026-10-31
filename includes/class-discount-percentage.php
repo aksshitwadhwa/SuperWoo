@@ -16,8 +16,14 @@ class SuperWoo_Discount_Percentage {
     }
 
     private function sale_percentage($product) {
-        $regular = (float) $product->get_regular_price('edit');
-        $sale = (float) $product->get_sale_price('edit');
+        $raw_regular = $product->get_regular_price('edit');
+        $raw_sale = $product->get_sale_price('edit');
+        if ('' === $raw_regular || null === $raw_regular || '' === $raw_sale || null === $raw_sale || !$product->is_on_sale()) {
+            return 0;
+        }
+
+        $regular = (float) $raw_regular;
+        $sale = (float) $raw_sale;
         return $regular > 0 && $sale >= 0 && $sale < $regular ? (int) round((($regular - $sale) / $regular) * 100) : 0;
     }
 

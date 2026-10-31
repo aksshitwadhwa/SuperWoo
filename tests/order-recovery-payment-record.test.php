@@ -24,6 +24,7 @@ function add_option($key, $value, $deprecated = '', $autoload = false) {
     return true;
 }
 function update_option($key, $value, $autoload = false) { $GLOBALS['payment_record_options'][$key] = $value; return true; }
+function delete_option($key) { unset($GLOBALS['payment_record_options'][$key]); return true; }
 $GLOBALS['payment_record_existing_order'] = false;
 function wc_get_orders($args) { return (object) ['orders' => [], 'max_num_pages' => 1]; }
 function wc_get_order($id) { return $GLOBALS['payment_record_existing_order']; }
@@ -93,6 +94,7 @@ $assert(!property_exists($order, 'items') && SuperWoo_Order_Recovery_Payment_Rec
 $same_history = $record; $same_history['payment_id'] = 'pay_samehistory123';
 $blocked = SuperWoo_Order_Recovery_Payment_Record::create($same_history, [], 19);
 $assert(is_wp_error($blocked) && $blocked->get_error_code() === 'payment_record_historical_id_claimed' && count(WC_Order::$created) === 1, 'another payment cannot create a second review order for the same historical ID');
+$assert(false === SuperWoo_Order_Recovery_Payment_Record::claim($same_history['payment_id']), 'a rejected historical-ID collision left a payment-only claim behind');
 $again = SuperWoo_Order_Recovery_Payment_Record::create($record, [], 19);
 $assert(is_wp_error($again) && $again->get_error_code() === 'payment_record_already_claimed' && count(WC_Order::$created) === 1, 'repeat approval cannot create a duplicate');
 $workshop = $record; $workshop['payment_id'] = 'pay_workshop123'; $workshop['description'] = 'Workshop Purchase';
@@ -107,8 +109,11 @@ $assert(is_wp_error($blocked) && $blocked->get_error_code() === 'payment_record_
 SuperWoo_Order_Recovery_Provider::$next = $provider;
 $changed = $record; $changed['payment_id'] = 'pay_changed123'; $changed['wc_order_id'] = 8052; SuperWoo_Order_Recovery_Repository::$fresh = array_merge($changed, ['source_row_hash'=>str_repeat('b',64)]);
 $blocked = SuperWoo_Order_Recovery_Payment_Record::create($changed, [], 19);
-$assert(is_wp_error($blocked) && $blocked->get_error_code() === 'payment_record_source_changed' && SuperWoo_Order_Recovery_Payment_Record::claim($changed['payment_id'])['state'] === 'claimed', 'changed import leaves a persistent claim for manual reconciliation');
-$assert(count(WC_Order::$created) === 1, 'blocked cases do not create orders');
+$assert(is_wp_error($blocked) && $blocked->get_error_code() === 'payment_record_source_changed' && false === SuperWoo_Order_Recovery_Payment_Record::claim($changed['payment_id']), 'changed import did not release its preflight claim');
+$assert(count(WC_Order::$created) === 1, 'blocked preflight case does not create an order');
+SuperWoo_Order_Recovery_Repository::$fresh = $changed;
+$retry = SuperWoo_Order_Recovery_Payment_Record::create($changed, [], 19);
+$assert($retry === 9002 && SuperWoo_Order_Recovery_Payment_Record::claim($changed['payment_id'])['state'] === 'created', 'a corrected source could not be retried after a failed preflight');
 $interrupted = $record; $interrupted['payment_id'] = 'pay_interrupt123'; $interrupted['wc_order_id'] = 8053; SuperWoo_Order_Recovery_Repository::$fresh = $interrupted;
 WC_Order::$throw_after_save = true;
 $blocked = SuperWoo_Order_Recovery_Payment_Record::create($interrupted, [], 19);
