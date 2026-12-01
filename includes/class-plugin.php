@@ -17,7 +17,6 @@ class SuperWoo_Plugin {
         $this->guard = new SuperWoo_WooCommerce_Guard();
         // Move any legacy fatal log out of the public wp-content root.
         superwoo_fatal_log_file_path();
-        superwoo_log('Plugin loaded');
 
         // Receive-only endpoint for Razorpay's abandoned-cart notification.
         // It records a redacted receipt summary and has no order/payment hooks.

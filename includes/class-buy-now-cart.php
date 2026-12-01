@@ -25,6 +25,11 @@ class SuperWoo_Buy_Now_Cart {
         add_filter('woocommerce_add_to_cart_validation', [$this, 'restore_before_customer_add'], 1);
         add_action('template_redirect', [$this, 'restore_before_cart_fragments'], -10);
         add_action('template_redirect', [$this, 'restore_on_storefront'], 0);
+        // WooCommerce empties the cart on the order-received page at
+        // template_redirect priority 20. Restore the shopper's original cart
+        // only after that, or the Buy Now payment wipes it.
+        add_action('template_redirect', [$this, 'restore_after_order_received'], 30);
+        add_action('wp_loaded', [$this, 'restore_before_native_cart_form'], 19);
         add_action('wp_enqueue_scripts', [$this, 'enqueue_assets']);
     }
 
@@ -110,6 +115,17 @@ class SuperWoo_Buy_Now_Cart {
             return $result;
         }
         wc_load_cart();
+        // A cart-drawer checkout (no pdpCheckout) must be built from the
+        // customer's real cart. If an earlier Buy Now request ended before its
+        // restore ran, the session can still hold the temporary product; put
+        // the original cart back and end that Buy Now flow before Razorpay
+        // creates its order.
+        if ('/1cc/v1/order/create' === $route && 'POST' === $request->get_method()) {
+            $params = $request->get_params();
+            if (empty($params['pdpCheckout']) && WC()->session && WC()->cart) {
+                self::restore_pending();
+            }
+        }
         $this->gateway_request = true;
         $this->request_snapshot = null;
         $this->request_customer_id = null;
@@ -132,6 +148,30 @@ class SuperWoo_Buy_Now_Cart {
         $action = isset($_GET['wc-ajax']) ? sanitize_key(wp_unslash($_GET['wc-ajax'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         if (in_array($action, ['get_refreshed_fragments', 'superwoo_update_cart_item', 'superwoo_remove_cart_item'], true)) {
             self::restore_pending(false);
+        } elseif (in_array($action, ['apply_coupon', 'remove_coupon', 'update_shipping_method'], true)) {
+            // Native WooCommerce cart edits: finalize recovery first so the
+            // edit lands on the real cart and is not reverted by a later
+            // Razorpay callback restoring the older snapshot.
+            self::restore_pending();
+        }
+    }
+
+    /**
+     * WooCommerce's cart form handlers (update quantities, remove/undo item,
+     * apply coupon) run on wp_loaded at priority 20, before the storefront
+     * restore on template_redirect. Finalize a pending Buy Now snapshot first
+     * so the edit applies to the real cart instead of being overwritten.
+     */
+    public function restore_before_native_cart_form() {
+        if (is_admin() || wp_doing_ajax() || !function_exists('WC') || !WC()->cart) {
+            return;
+        }
+        // phpcs:disable WordPress.Security.NonceVerification -- read-only detection; WooCommerce verifies its own nonce.
+        $is_cart_edit = !empty($_POST['update_cart']) || !empty($_POST['apply_coupon']) || !empty($_POST['proceed'])
+            || isset($_GET['remove_item']) || isset($_GET['undo_item']) || isset($_GET['remove_coupon']);
+        // phpcs:enable
+        if ($is_cart_edit) {
+            self::restore_pending();
         }
     }
 
@@ -448,7 +488,20 @@ class SuperWoo_Buy_Now_Cart {
         if (is_admin() || wp_doing_ajax() || (defined('REST_REQUEST') && REST_REQUEST) || !empty($_GET['wc-api'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             return;
         }
-        if (is_checkout() && !is_order_received_page()) {
+        if (is_checkout()) {
+            // Checkout keeps the temporary cart; order-received is handled
+            // by restore_after_order_received() once WooCommerce has cleared
+            // the paid cart.
+            return;
+        }
+        self::restore_pending();
+    }
+
+    public function restore_after_order_received() {
+        if (is_admin() || wp_doing_ajax() || (defined('REST_REQUEST') && REST_REQUEST)) {
+            return;
+        }
+        if (!function_exists('is_order_received_page') || !is_order_received_page()) {
             return;
         }
         self::restore_pending();

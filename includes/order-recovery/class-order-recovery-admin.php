@@ -52,17 +52,17 @@ class SuperWoo_Order_Recovery_Admin {
         if (!empty($batch['existing'])) {
             if (isset($_POST['refresh_existing']) && is_scalar($_POST['refresh_existing']) && '1' === (string) wp_unslash($_POST['refresh_existing'])) {
                 $counts = SuperWoo_Order_Recovery_CSV::import_rows($parsed['rows'], $repo, (int) $batch['id'], self::workshop_rules());
-                superwoo_log('Order recovery existing CSV reparsed', ['batch_id' => (int) $batch['id'], 'rows' => $counts['rows'], 'updated' => $counts['updated'], 'errors' => $counts['errors']], 'orders');
+                superwoo_log('Order recovery existing CSV reparsed', ['batch_id' => (int) $batch['id'], 'rows' => $counts['rows'], 'updated' => $counts['updated'], 'errors' => $counts['errors']], 'info', 'orders');
                 wp_safe_redirect(add_query_arg(['page' => 'superwoo-order-recovery', 'recovery_notice' => $counts['errors'] ? 'refresh_error' : 'refreshed', 'batch_id' => (int) $batch['id'], 'missing_wc_only' => '1'], admin_url('admin.php')));
                 exit;
             }
-            superwoo_log('Order recovery import skipped: identical file already imported', ['batch_id' => (int) $batch['id']], 'orders');
+            superwoo_log('Order recovery import skipped: identical file already imported', ['batch_id' => (int) $batch['id']], 'info', 'orders');
             wp_safe_redirect(add_query_arg(['page' => 'superwoo-order-recovery', 'recovery_notice' => 'already_imported', 'batch_id' => (int) $batch['id'], 'missing_wc_only' => '1'], admin_url('admin.php')));
             exit;
         }
         $counts = SuperWoo_Order_Recovery_CSV::import_rows($parsed['rows'], $repo, (int) $batch['id'], self::workshop_rules());
         $repo->finish_batch((int) $batch['id'], $counts);
-        superwoo_log('Order recovery CSV import completed', ['batch_id' => (int) $batch['id'], 'rows' => $counts['rows'], 'inserted' => $counts['inserted'], 'updated' => $counts['updated'], 'duplicates' => $counts['duplicates'], 'errors' => $counts['errors']], 'orders');
+        superwoo_log('Order recovery CSV import completed', ['batch_id' => (int) $batch['id'], 'rows' => $counts['rows'], 'inserted' => $counts['inserted'], 'updated' => $counts['updated'], 'duplicates' => $counts['duplicates'], 'errors' => $counts['errors']], 'info', 'orders');
         wp_safe_redirect(add_query_arg(['page' => 'superwoo-order-recovery', 'recovery_notice' => 'imported', 'batch_id' => (int) $batch['id'], 'missing_wc_only' => '1'], admin_url('admin.php')));
         exit;
     }
@@ -88,7 +88,7 @@ class SuperWoo_Order_Recovery_Admin {
             }
             if ($result['changed']) { $results['updated']++; } else { $results['unchanged']++; }
         }
-        superwoo_log('Recovered order CSV enrichment completed', ['updated' => $results['updated'], 'unchanged' => $results['unchanged'], 'skipped' => $results['skipped'], 'errors' => $results['error_count']], 'orders');
+        superwoo_log('Recovered order CSV enrichment completed', ['updated' => $results['updated'], 'unchanged' => $results['unchanged'], 'skipped' => $results['skipped'], 'errors' => $results['error_count']], 'info', 'orders');
         $token = wp_generate_password(20, false, false);
         set_transient('superwoo_recovery_enrich_' . get_current_user_id() . '_' . $token, $results, 15 * MINUTE_IN_SECONDS);
         wp_safe_redirect(add_query_arg(['page' => 'superwoo-order-recovery', 'enrich_result' => $token], admin_url('admin.php')));
@@ -150,7 +150,7 @@ class SuperWoo_Order_Recovery_Admin {
             }
             if ($result['changed']) { $results['updated']++; } else { $results['unchanged']++; }
         }
-        superwoo_log('Recovered order paired CSV enrichment completed', ['updated' => $results['updated'], 'unchanged' => $results['unchanged'], 'stored' => $results['stored'], 'skipped' => $results['skipped'], 'errors' => $results['error_count']], 'orders');
+        superwoo_log('Recovered order paired CSV enrichment completed', ['updated' => $results['updated'], 'unchanged' => $results['unchanged'], 'stored' => $results['stored'], 'skipped' => $results['skipped'], 'errors' => $results['error_count']], 'info', 'orders');
         $token = wp_generate_password(20, false, false);
         set_transient('superwoo_recovery_enrich_' . get_current_user_id() . '_' . $token, $results, 15 * MINUTE_IN_SECONDS);
         wp_safe_redirect(add_query_arg(['page' => 'superwoo-order-recovery', 'enrich_result' => $token], admin_url('admin.php')));
@@ -187,7 +187,7 @@ class SuperWoo_Order_Recovery_Admin {
             if ($key !== '' && $value !== '') { $metadata[$key] = substr($value, 0, 190); }
         }
         update_option('superwoo_order_recovery_workshop_rules', ['receipt_prefixes' => $prefixes, 'checkout_sources' => $sources, 'metadata' => $metadata], false);
-        superwoo_log('Order recovery Workshop rules updated', ['receipt_prefix_count' => count($prefixes), 'source_count' => count($sources), 'metadata_rule_count' => count($metadata)], 'orders');
+        superwoo_log('Order recovery Workshop rules updated', ['receipt_prefix_count' => count($prefixes), 'source_count' => count($sources), 'metadata_rule_count' => count($metadata)], 'info', 'orders');
         wp_safe_redirect(add_query_arg(['page' => 'superwoo-order-recovery', 'recovery_notice' => 'rules_saved'], admin_url('admin.php')));
         exit;
     }
@@ -273,7 +273,7 @@ class SuperWoo_Order_Recovery_Admin {
         $local_match = SuperWoo_Order_Recovery_Classifier::find_existing_order((string) $record['payment_id'], 0);
         $result = SuperWoo_Order_Recovery_Provider::correlate($record, $result, $local_match);
         $repo->save_provider_verification($id, $result);
-        superwoo_log('Order recovery provider verification completed', ['transaction_id'=>$id,'state'=>$result['state'],'provider_status'=>$result['status'],'match_result'=>$result['match_result']], 'orders');
+        superwoo_log('Order recovery provider verification completed', ['transaction_id'=>$id,'state'=>$result['state'],'provider_status'=>$result['status'],'match_result'=>$result['match_result']], 'info', 'orders');
         wp_safe_redirect(add_query_arg(['page'=>'superwoo-order-recovery','transaction'=>$id,'recovery_notice'=>'verified'], admin_url('admin.php'))); exit;
     }
 
@@ -291,7 +291,7 @@ class SuperWoo_Order_Recovery_Admin {
             superwoo_log('Payment-only recovery review order was not created', ['record_id'=>$id,'reason'=>sanitize_key($result->get_error_code())], 'warning');
             wp_safe_redirect(add_query_arg(['page'=>'superwoo-order-recovery','transaction'=>$id,'recovery_notice'=>'payment_record_error','recovery_reason'=>sanitize_key($result->get_error_code())], admin_url('admin.php'))); exit;
         }
-        superwoo_log('Payment-only recovery review order created', ['record_id'=>$id,'order_id'=>absint($result)], 'orders');
+        superwoo_log('Payment-only recovery review order created', ['record_id'=>$id,'order_id'=>absint($result)], 'info', 'orders');
         wp_safe_redirect(add_query_arg(['page'=>'superwoo-order-recovery','transaction'=>$id,'recovery_notice'=>'payment_record_created'], admin_url('admin.php'))); exit;
     }
 
@@ -328,7 +328,7 @@ class SuperWoo_Order_Recovery_Admin {
         $results = self::recover_selected($ids, $repo, $rules, get_current_user_id());
         foreach ($results as $entry) {
             if (!empty($entry['order_id'])) {
-                superwoo_log('Bulk recovery review order created', ['record_id' => $entry['record_id'], 'order_id' => $entry['order_id']], 'orders');
+                superwoo_log('Bulk recovery review order created', ['record_id' => $entry['record_id'], 'order_id' => $entry['order_id']], 'info', 'orders');
             } else {
                 superwoo_log('Bulk recovery record skipped', ['record_id' => $entry['record_id'], 'reason' => $entry['reason']], 'warning');
             }
