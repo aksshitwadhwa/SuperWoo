@@ -23,6 +23,10 @@
     var lastProductAddAt = 0;
     var applyingOwnCartFragments = false;
     var pendingCartWork = 0;
+    var pendingCartWorkSince = 0;
+    // A stalled cart request must never block checkout or queue every later
+    // edit indefinitely. Requests fail after this and release the drawer.
+    var CART_REQUEST_TIMEOUT_MS = 20000;
     var drawerFresh = false;
     var openingCartThisTask = false;
     var cartClosedWhileAdding = false;
@@ -39,7 +43,7 @@
     }
 
     function beginCartWork(message, openNow, readOnly) {
-        if (!pendingCartWork) { cartClosedWhileAdding = false; }
+        if (!pendingCartWork) { cartClosedWhileAdding = false; pendingCartWorkSince = Date.now(); }
         if (!readOnly) { cartMutationGeneration += 1; }
         drawerFresh = false;
         pendingCartWork += 1;
@@ -69,7 +73,7 @@
         var footer = control && control.closest('.superwoo-cart-drawer__footer');
         var checkbox = footer && footer.querySelector('[data-superwoo-privacy-consent]');
 
-        if (control && pendingCartWork) {
+        if (control && pendingCartWork && Date.now() - pendingCartWorkSince < CART_REQUEST_TIMEOUT_MS) {
             event.preventDefault();
             event.stopImmediatePropagation();
             announce(SuperWooCart.i18n.updating);
@@ -617,7 +621,7 @@
         var request = $.Deferred();
 
         function attempt(retried) {
-            $.ajax({ url: url, method: 'POST', data: data, cache: false })
+            $.ajax({ url: url, method: 'POST', data: data, cache: false, timeout: CART_REQUEST_TIMEOUT_MS })
                 .done(function (response) {
                     request.resolve(response);
                 })
@@ -634,7 +638,8 @@
                         url: SuperWooCart.ajaxUrl,
                         method: 'POST',
                         data: { action: 'superwoo_refresh_cart_nonce', _: Date.now() },
-                        cache: false
+                        cache: false,
+                        timeout: CART_REQUEST_TIMEOUT_MS
                     }).done(function (nonceResponse) {
                         if (!nonceResponse || !nonceResponse.success || !nonceResponse.data || !nonceResponse.data.nonce) {
                             request.reject(xhr, status, error);
@@ -2044,6 +2049,12 @@
     $(document).on('change input', 'body.single-product form.cart input.qty[name="quantity"], body.single-product form.cart input[name="quantity"]', scheduleStickyBuyNowSync);
 
     $(document.body).on('found_variation reset_data woocommerce_variation_has_changed', scheduleStickyBuyNowSync);
+    // Re-evaluate inline quantity controls for the chosen variation. Without
+    // this, a variation already in the cart shows the plain Add button, and a
+    // newly chosen variation keeps the previous one's +/- controls.
+    $(document.body).on('found_variation reset_data', function () {
+        window.setTimeout(syncProductQuantityFromDrawer, 0);
+    });
 
     $(document).on('click', '[data-superwoo-add-cross-sell]', function () {
         beginCartWork(SuperWooCart.i18n.adding, true);

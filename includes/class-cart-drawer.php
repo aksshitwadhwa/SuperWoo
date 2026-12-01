@@ -376,12 +376,17 @@ class SuperWoo_Cart_Drawer {
         }
 
         $previous_offer_state = $this->get_offer_state();
-        // The product-page Add button represents the transition from the
-        // normal button to SuperWoo's inline quantity controls. It must set
-        // the cart line to the submitted quantity, not increment a stale or
-        // already-present server-side line. Subsequent +/- actions use the
-        // dedicated cart quantity endpoint.
+        // The product-page Add button adds the submitted quantity once. If the
+        // page could not show inline controls (cached HTML, or a variation
+        // chosen after load), the line may already be in the cart: that Add
+        // must increase the existing line, never reset it to the submitted
+        // amount and silently drop units the customer already had.
+        // Subsequent +/- actions use the dedicated cart quantity endpoint.
         $expected_quantity = max(1, $quantity);
+        $quantities_before_add = [];
+        foreach (WC()->cart->get_cart() as $existing_key => $existing_item) {
+            $quantities_before_add[$existing_key] = absint($existing_item['quantity'] ?? 0);
+        }
         $this->active_add_protection = [
             'product_id' => $product_id,
             'variation_id' => $variation_id,
@@ -398,6 +403,9 @@ class SuperWoo_Cart_Drawer {
         }
         if (!$added) {
             wp_send_json_error(['message' => $this->get_cart_error_message()], 400);
+        }
+        if (!empty($quantities_before_add[$added])) {
+            $expected_quantity = $quantities_before_add[$added] + max(1, $quantity);
         }
 
         // Some variation/bundle integrations mutate line quantities from cart
