@@ -147,6 +147,36 @@
         return '<span class="superwoo-variation-card__price-current">' + current + '</span>' + (regularText ? ' <span class="superwoo-variation-card__price-regular">' + regularText + '</span>' : '');
     }
 
+    function packData(variation) {
+        var pack = variation && variation.superwoo_pack;
+        if (!pack || typeof pack !== 'object') {
+            return null;
+        }
+        if (!pack.tag && !pack.label && !(parseInt(pack.units, 10) > 0)) {
+            return null;
+        }
+        return pack;
+    }
+
+    // "₹750 / bottle · save 44%" under the pack price (design pack cards).
+    function unitLine(variation) {
+        var pack = packData(variation);
+        if (!variation || !pack) {
+            return '';
+        }
+        var price = parseFloat(variation.display_price);
+        var regular = parseFloat(variation.display_regular_price);
+        var units = parseInt(pack.units, 10) || 0;
+        var parts = [];
+        if (units > 0 && pack.unit_name && price > 0) {
+            parts.push(formatPrice(price / units) + ' / ' + pack.unit_name);
+        }
+        if (regular > price && price > 0) {
+            parts.push('save ' + Math.round((1 - price / regular) * 100) + '%');
+        }
+        return parts.join(' · ');
+    }
+
     function optionLabel(option) {
         return option.textContent || option.innerText || option.value;
     }
@@ -211,9 +241,11 @@
 
         options.forEach(function (option) {
             var card = document.createElement('button');
+            var tag = document.createElement('span');
             var title = document.createElement('span');
             var description = document.createElement('span');
             var price = document.createElement('span');
+            var unit = document.createElement('span');
             card.type = 'button';
             card.className = 'superwoo-variation-card';
             card.dataset.value = option.value;
@@ -224,9 +256,15 @@
             title.textContent = optionLabel(option);
             description.className = 'superwoo-variation-card__description';
             price.className = 'superwoo-variation-card__price';
+            tag.className = 'superwoo-variation-card__tag';
+            tag.hidden = true;
+            unit.className = 'superwoo-variation-card__unit';
+            unit.hidden = true;
+            card.appendChild(tag);
             card.appendChild(title);
             card.appendChild(description);
             card.appendChild(price);
+            card.appendChild(unit);
 
             card.addEventListener('click', function (event) {
                 event.preventDefault();
@@ -266,11 +304,23 @@
                 this.classList.toggle('is-disabled', !isAvailable);
                 this.setAttribute('aria-checked', isSelected ? 'true' : 'false');
                 this.disabled = !isAvailable;
+                var pack = packData(variation);
+                var tag = this.querySelector('.superwoo-variation-card__tag');
+                var unit = this.querySelector('.superwoo-variation-card__unit');
+                this.classList.toggle('has-pack-details', !!pack);
+                if (tag) {
+                    tag.textContent = pack && pack.tag ? pack.tag : '';
+                    tag.hidden = !tag.textContent;
+                }
                 if (description) {
-                    description.textContent = variationDescription(variation);
+                    description.textContent = pack && pack.label ? pack.label : variationDescription(variation);
                     description.hidden = !description.textContent;
                 }
                 this.querySelector('.superwoo-variation-card__price').innerHTML = priceMarkup(variation);
+                if (unit) {
+                    unit.textContent = unitLine(variation);
+                    unit.hidden = !unit.textContent;
+                }
             });
         });
     }
