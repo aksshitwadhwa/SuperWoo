@@ -1,0 +1,980 @@
+{
+ "content": [
+  {
+   "id": "9c2b9d9",
+   "elType": "container",
+   "settings": {
+    "content_width": "boxed",
+    "flex_direction": "column",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "32",
+     "bottom": "0",
+     "left": "32",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "0",
+     "right": "16",
+     "bottom": "0",
+     "left": "16",
+     "isLinked": false
+    },
+    "margin": {
+     "unit": "px",
+     "top": "20",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    },
+    "margin_mobile": {
+     "unit": "px",
+     "top": "12",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    }
+   },
+   "elements": [
+    {
+     "id": "2ae75e2",
+     "elType": "widget",
+     "settings": {
+      "text_color": "#5B6B78",
+      "link_color": "#5B6B78",
+      "text_typography_typography": "custom",
+      "text_typography_font_family": "Inter",
+      "text_typography_font_size": {
+       "unit": "px",
+       "size": 13,
+       "sizes": []
+      }
+     },
+     "elements": [],
+     "widgetType": "woocommerce-breadcrumb"
+    }
+   ],
+   "isInner": false
+  },
+  {
+   "id": "a71dba4",
+   "elType": "container",
+   "settings": {
+    "content_width": "boxed",
+    "flex_direction": "row",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "32",
+     "bottom": "0",
+     "left": "32",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "0",
+     "right": "16",
+     "bottom": "0",
+     "left": "16",
+     "isLinked": false
+    },
+    "margin": {
+     "unit": "px",
+     "top": "20",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    },
+    "margin_mobile": {
+     "unit": "px",
+     "top": "8",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    },
+    "flex_direction_tablet": "column",
+    "flex_direction_mobile": "column",
+    "flex_wrap": "nowrap",
+    "flex_align_items": "flex-start",
+    "flex_gap": {
+     "column": "56",
+     "row": "56",
+     "isLinked": true,
+     "unit": "px",
+     "size": 56
+    },
+    "flex_gap_tablet": {
+     "column": "32",
+     "row": "32",
+     "isLinked": true,
+     "unit": "px",
+     "size": 32
+    },
+    "flex_gap_mobile": {
+     "column": "20",
+     "row": "20",
+     "isLinked": true,
+     "unit": "px",
+     "size": 20
+    }
+   },
+   "elements": [
+    {
+     "id": "02ff349",
+     "elType": "container",
+     "settings": {
+      "content_width": "full",
+      "flex_direction": "column",
+      "width": {
+       "unit": "%",
+       "size": 50,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "4f876aa",
+       "elType": "widget",
+       "settings": {
+        "sale_flash": "",
+        "image_border_radius": {
+         "unit": "px",
+         "top": "20",
+         "right": "20",
+         "bottom": "20",
+         "left": "20",
+         "isLinked": true
+        },
+        "thumbs_border_radius": {
+         "unit": "px",
+         "top": "10",
+         "right": "10",
+         "bottom": "10",
+         "left": "10",
+         "isLinked": true
+        },
+        "spacing": {
+         "unit": "px",
+         "size": 16,
+         "sizes": []
+        },
+        "spacing_thumbs": {
+         "unit": "px",
+         "size": 12,
+         "sizes": []
+        },
+        "sticky": "top",
+        "sticky_on": [
+         "desktop",
+         "tablet"
+        ],
+        "sticky_parent": "yes",
+        "sticky_offset": 24
+       },
+       "elements": [],
+       "widgetType": "woocommerce-product-images"
+      }
+     ],
+     "isInner": true
+    },
+    {
+     "id": "5552da8",
+     "elType": "container",
+     "settings": {
+      "content_width": "full",
+      "flex_direction": "column",
+      "width": {
+       "unit": "%",
+       "size": 50,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "flex_gap": {
+       "column": "22",
+       "row": "22",
+       "isLinked": true,
+       "unit": "px",
+       "size": 22
+      },
+      "flex_gap_mobile": {
+       "column": "18",
+       "row": "18",
+       "isLinked": true,
+       "unit": "px",
+       "size": 18
+      }
+     },
+     "elements": [
+      {
+       "id": "4d317c6",
+       "elType": "widget",
+       "settings": {
+        "shortcode": "[superwoo_pdp_heading]"
+       },
+       "elements": [],
+       "widgetType": "shortcode"
+      },
+      {
+       "id": "7965c0f",
+       "elType": "widget",
+       "settings": {
+        "shortcode": "[superwoo_pdp_price]"
+       },
+       "elements": [],
+       "widgetType": "shortcode"
+      },
+      {
+       "id": "8eca736",
+       "elType": "widget",
+       "settings": {
+        "_css_classes": "superwoo-pdp-buy",
+        "show_quantity": "yes"
+       },
+       "elements": [],
+       "widgetType": "woocommerce-product-add-to-cart"
+      },
+      {
+       "id": "093f36e",
+       "elType": "widget",
+       "settings": {
+        "shortcode": "[ti_wishlists_addtowishlist]",
+        "_css_classes": "swpdp-wishlist",
+        "_margin": {
+         "unit": "px",
+         "top": "-10",
+         "right": "0",
+         "bottom": "0",
+         "left": "0",
+         "isLinked": false
+        }
+       },
+       "elements": [],
+       "widgetType": "shortcode"
+      },
+      {
+       "id": "022dd18",
+       "elType": "container",
+       "settings": {
+        "content_width": "full",
+        "flex_direction": "column",
+        "container_type": "grid",
+        "grid_columns_grid": {
+         "unit": "fr",
+         "size": 2,
+         "sizes": []
+        },
+        "grid_columns_grid_mobile": {
+         "unit": "fr",
+         "size": 2,
+         "sizes": []
+        },
+        "grid_rows_grid": {
+         "unit": "fr",
+         "size": 2,
+         "sizes": []
+        },
+        "grid_gaps": {
+         "column": "20",
+         "row": "12",
+         "isLinked": false,
+         "unit": "px"
+        },
+        "background_background": "classic",
+        "background_color": "#F4F8F5",
+        "border_radius": {
+         "unit": "px",
+         "top": "14",
+         "right": "14",
+         "bottom": "14",
+         "left": "14",
+         "isLinked": true
+        },
+        "padding": {
+         "unit": "px",
+         "top": "18",
+         "right": "20",
+         "bottom": "18",
+         "left": "20",
+         "isLinked": false
+        },
+        "padding_mobile": {
+         "unit": "px",
+         "top": "14",
+         "right": "14",
+         "bottom": "14",
+         "left": "14",
+         "isLinked": false
+        }
+       },
+       "elements": [
+        {
+         "id": "e06c85a",
+         "elType": "widget",
+         "settings": {
+          "icon_list": [
+           {
+            "text": "Free shipping over ₹999",
+            "selected_icon": {
+             "value": "fas fa-truck",
+             "library": "fa-solid"
+            },
+            "_id": "baec4ef"
+           }
+          ],
+          "icon_color": "#2C6E22",
+          "icon_size": {
+           "unit": "px",
+           "size": 18,
+           "sizes": []
+          },
+          "text_color": "#2B3E4E",
+          "text_indent": {
+           "unit": "px",
+           "size": 10,
+           "sizes": []
+          },
+          "icon_typography_typography": "custom",
+          "icon_typography_font_family": "Inter",
+          "icon_typography_font_size": {
+           "unit": "px",
+           "size": 14,
+           "sizes": []
+          },
+          "icon_typography_font_size_mobile": {
+           "unit": "px",
+           "size": 13,
+           "sizes": []
+          },
+          "icon_typography_font_weight": "500"
+         },
+         "elements": [],
+         "widgetType": "icon-list"
+        },
+        {
+         "id": "e7158a8",
+         "elType": "widget",
+         "settings": {
+          "icon_list": [
+           {
+            "text": "Secure payment",
+            "selected_icon": {
+             "value": "fas fa-lock",
+             "library": "fa-solid"
+            },
+            "_id": "21f6454"
+           }
+          ],
+          "icon_color": "#2C6E22",
+          "icon_size": {
+           "unit": "px",
+           "size": 18,
+           "sizes": []
+          },
+          "text_color": "#2B3E4E",
+          "text_indent": {
+           "unit": "px",
+           "size": 10,
+           "sizes": []
+          },
+          "icon_typography_typography": "custom",
+          "icon_typography_font_family": "Inter",
+          "icon_typography_font_size": {
+           "unit": "px",
+           "size": 14,
+           "sizes": []
+          },
+          "icon_typography_font_size_mobile": {
+           "unit": "px",
+           "size": 13,
+           "sizes": []
+          },
+          "icon_typography_font_weight": "500"
+         },
+         "elements": [],
+         "widgetType": "icon-list"
+        },
+        {
+         "id": "3c95ad2",
+         "elType": "widget",
+         "settings": {
+          "icon_list": [
+           {
+            "text": "FSSAI approved · GMP certified",
+            "selected_icon": {
+             "value": "fas fa-shield-alt",
+             "library": "fa-solid"
+            },
+            "_id": "819ed6b"
+           }
+          ],
+          "icon_color": "#2C6E22",
+          "icon_size": {
+           "unit": "px",
+           "size": 18,
+           "sizes": []
+          },
+          "text_color": "#2B3E4E",
+          "text_indent": {
+           "unit": "px",
+           "size": 10,
+           "sizes": []
+          },
+          "icon_typography_typography": "custom",
+          "icon_typography_font_family": "Inter",
+          "icon_typography_font_size": {
+           "unit": "px",
+           "size": 14,
+           "sizes": []
+          },
+          "icon_typography_font_size_mobile": {
+           "unit": "px",
+           "size": 13,
+           "sizes": []
+          },
+          "icon_typography_font_weight": "500"
+         },
+         "elements": [],
+         "widgetType": "icon-list"
+        },
+        {
+         "id": "3c7ba9e",
+         "elType": "widget",
+         "settings": {
+          "icon_list": [
+           {
+            "text": "100% natural ingredients",
+            "selected_icon": {
+             "value": "fas fa-leaf",
+             "library": "fa-solid"
+            },
+            "_id": "8be9794"
+           }
+          ],
+          "icon_color": "#2C6E22",
+          "icon_size": {
+           "unit": "px",
+           "size": 18,
+           "sizes": []
+          },
+          "text_color": "#2B3E4E",
+          "text_indent": {
+           "unit": "px",
+           "size": 10,
+           "sizes": []
+          },
+          "icon_typography_typography": "custom",
+          "icon_typography_font_family": "Inter",
+          "icon_typography_font_size": {
+           "unit": "px",
+           "size": 14,
+           "sizes": []
+          },
+          "icon_typography_font_size_mobile": {
+           "unit": "px",
+           "size": 13,
+           "sizes": []
+          },
+          "icon_typography_font_weight": "500"
+         },
+         "elements": [],
+         "widgetType": "icon-list"
+        }
+       ],
+       "isInner": true
+      },
+      {
+       "id": "dab4fcb",
+       "elType": "widget",
+       "settings": {
+        "shortcode": "[superwoo_pdp_tags]"
+       },
+       "elements": [],
+       "widgetType": "shortcode"
+      }
+     ],
+     "isInner": true
+    }
+   ],
+   "isInner": false
+  },
+  {
+   "id": "27cd95a",
+   "elType": "container",
+   "settings": {
+    "content_width": "boxed",
+    "flex_direction": "column",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "32",
+     "bottom": "0",
+     "left": "32",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "0",
+     "right": "16",
+     "bottom": "0",
+     "left": "16",
+     "isLinked": false
+    },
+    "margin": {
+     "unit": "px",
+     "top": "96",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    },
+    "margin_mobile": {
+     "unit": "px",
+     "top": "40",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    }
+   },
+   "elements": [
+    {
+     "id": "26af91d",
+     "elType": "widget",
+     "settings": {
+      "shortcode": "[superwoo_pdp_benefits]"
+     },
+     "elements": [],
+     "widgetType": "shortcode"
+    }
+   ],
+   "isInner": false
+  },
+  {
+   "id": "8fde563",
+   "elType": "container",
+   "settings": {
+    "content_width": "boxed",
+    "flex_direction": "column",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "32",
+     "bottom": "0",
+     "left": "32",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "0",
+     "right": "16",
+     "bottom": "0",
+     "left": "16",
+     "isLinked": false
+    },
+    "margin": {
+     "unit": "px",
+     "top": "80",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    },
+    "margin_mobile": {
+     "unit": "px",
+     "top": "40",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    }
+   },
+   "elements": [
+    {
+     "id": "132a29c",
+     "elType": "widget",
+     "settings": {
+      "shortcode": "[superwoo_pdp_ingredients]"
+     },
+     "elements": [],
+     "widgetType": "shortcode"
+    }
+   ],
+   "isInner": false
+  },
+  {
+   "id": "afa2d07",
+   "elType": "container",
+   "settings": {
+    "content_width": "boxed",
+    "flex_direction": "column",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "32",
+     "bottom": "0",
+     "left": "32",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "0",
+     "right": "16",
+     "bottom": "0",
+     "left": "16",
+     "isLinked": false
+    },
+    "margin": {
+     "unit": "px",
+     "top": "64",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    },
+    "margin_mobile": {
+     "unit": "px",
+     "top": "32",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    }
+   },
+   "elements": [
+    {
+     "id": "1121a14",
+     "elType": "widget",
+     "settings": {
+      "shortcode": "[superwoo_pdp_description]"
+     },
+     "elements": [],
+     "widgetType": "shortcode"
+    }
+   ],
+   "isInner": false
+  },
+  {
+   "id": "5f062fe",
+   "elType": "container",
+   "settings": {
+    "content_width": "boxed",
+    "flex_direction": "row",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "32",
+     "bottom": "0",
+     "left": "32",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "0",
+     "right": "16",
+     "bottom": "0",
+     "left": "16",
+     "isLinked": false
+    },
+    "margin": {
+     "unit": "px",
+     "top": "80",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    },
+    "margin_mobile": {
+     "unit": "px",
+     "top": "40",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    },
+    "flex_direction_mobile": "column",
+    "flex_gap": {
+     "column": "48",
+     "row": "48",
+     "isLinked": true,
+     "unit": "px",
+     "size": 48
+    },
+    "flex_gap_mobile": {
+     "column": "24",
+     "row": "24",
+     "isLinked": true,
+     "unit": "px",
+     "size": 24
+    },
+    "flex_align_items": "flex-start"
+   },
+   "elements": [
+    {
+     "id": "4f7b56b",
+     "elType": "container",
+     "settings": {
+      "content_width": "full",
+      "flex_direction": "column",
+      "width": {
+       "unit": "%",
+       "size": 42,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "55724a8",
+       "elType": "widget",
+       "settings": {
+        "shortcode": "[superwoo_pdp_howto]"
+       },
+       "elements": [],
+       "widgetType": "shortcode"
+      }
+     ],
+     "isInner": true
+    },
+    {
+     "id": "ac84eb6",
+     "elType": "container",
+     "settings": {
+      "content_width": "full",
+      "flex_direction": "column",
+      "width": {
+       "unit": "%",
+       "size": 58,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "flex_justify_content": "center"
+     },
+     "elements": [
+      {
+       "id": "aa32241",
+       "elType": "widget",
+       "settings": {
+        "shortcode": "[superwoo_pdp_accordion]"
+       },
+       "elements": [],
+       "widgetType": "shortcode"
+      }
+     ],
+     "isInner": true
+    }
+   ],
+   "isInner": false
+  },
+  {
+   "id": "69842a2",
+   "elType": "container",
+   "settings": {
+    "content_width": "boxed",
+    "flex_direction": "column",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "32",
+     "bottom": "0",
+     "left": "32",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "0",
+     "right": "16",
+     "bottom": "0",
+     "left": "16",
+     "isLinked": false
+    },
+    "margin": {
+     "unit": "px",
+     "top": "80",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    },
+    "margin_mobile": {
+     "unit": "px",
+     "top": "40",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    }
+   },
+   "elements": [
+    {
+     "id": "7f8eb33",
+     "elType": "widget",
+     "settings": {
+      "shortcode": "[superwoo_pdp_reviews]"
+     },
+     "elements": [],
+     "widgetType": "shortcode"
+    }
+   ],
+   "isInner": false
+  },
+  {
+   "id": "7130f0c",
+   "elType": "container",
+   "settings": {
+    "content_width": "boxed",
+    "flex_direction": "column",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "32",
+     "bottom": "0",
+     "left": "32",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "0",
+     "right": "16",
+     "bottom": "0",
+     "left": "16",
+     "isLinked": false
+    },
+    "margin": {
+     "unit": "px",
+     "top": "80",
+     "right": "0",
+     "bottom": "96",
+     "left": "0",
+     "isLinked": false
+    },
+    "margin_mobile": {
+     "unit": "px",
+     "top": "40",
+     "right": "0",
+     "bottom": "40",
+     "left": "0",
+     "isLinked": false
+    }
+   },
+   "elements": [
+    {
+     "id": "3974497",
+     "elType": "widget",
+     "settings": {
+      "shortcode": "[superwoo_pdp_related limit=\"4\" heading=\"You may also like\"]"
+     },
+     "elements": [],
+     "widgetType": "shortcode"
+    }
+   ],
+   "isInner": false
+  },
+  {
+   "id": "881f60d",
+   "elType": "container",
+   "settings": {
+    "content_width": "full",
+    "flex_direction": "column",
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": false
+    }
+   },
+   "elements": [
+    {
+     "id": "ad1885a",
+     "elType": "widget",
+     "settings": {
+      "shortcode": "[superwoo_pdp_sticky]"
+     },
+     "elements": [],
+     "widgetType": "shortcode"
+    }
+   ],
+   "isInner": false
+  }
+ ],
+ "page_settings": {
+  "preview_id": "8912"
+ },
+ "version": "0.4",
+ "title": "Single Product – GGM redesign",
+ "type": "product"
+}

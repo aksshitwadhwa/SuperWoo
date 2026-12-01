@@ -49,6 +49,8 @@ class SuperWoo_Plugin {
 
         // Keeps Razorpay Magic Checkout from showing ₹1 before its order exists.
         (new SuperWoo_Magic_Checkout_Guard())->hooks();
+        // Per-product content blocks for the Elementor product template.
+        (new SuperWoo_Product_Content())->hooks();
 
         // This module only observes checkout UI when explicitly enabled. It
         // does not register WooCommerce payment or order-processing hooks.
