@@ -34,6 +34,6 @@ $media_id = wp_unique_id('superwoo-media-');
         </button>
         <input id="<?php echo esc_attr($media_id); ?>" class="superwoo-review-file-input" name="superwoo_review_media[]" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,video/ogg" multiple data-superwoo-review-media>
         <span class="superwoo-review-upload-help" data-superwoo-review-media-help aria-live="polite"><?php esc_html_e('Optional. Upload up to 4 photos and 2 videos.', 'superwoo'); ?></span>
-        <small><?php esc_html_e('Photos: JPG, PNG, WebP, GIF (max 5 MB each). Videos: MP4, WebM, MOV, OGG (max 50 MB each).', 'superwoo'); ?></small>
+        <small><?php esc_html_e('Photos: JPG, PNG, WebP, GIF (max 5 MB each). Videos: MP4, WebM, MOV, OGG (max 20 MB each). Up to 20 MB in total per review.', 'superwoo'); ?></small>
     </div>
 </div>

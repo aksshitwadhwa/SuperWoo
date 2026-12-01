@@ -34,6 +34,19 @@ function wp_update_attachment_metadata($attachment_id, $metadata) { return true;
 function wp_generate_attachment_metadata($attachment_id, $file) { return []; }
 function sanitize_file_name($name) { return preg_replace('/[^a-zA-Z0-9._-]/', '', $name); }
 
+$review_deleted_attachments = [];
+$review_attachment_owners = [700 => 42, 701 => 42, 702 => 43];
+function get_posts($args) {
+    global $review_attachment_owners;
+    $want = (int) ($args['meta_value'] ?? 0);
+    return array_keys(array_filter($review_attachment_owners, static function ($owner) use ($want) { return $owner === $want; }));
+}
+function get_post_meta($id, $key, $single = false) {
+    global $review_attachment_owners;
+    return '_superwoo_review_comment_id' === $key && isset($review_attachment_owners[$id]) ? (string) $review_attachment_owners[$id] : '';
+}
+function wp_delete_attachment($id, $force) { global $review_deleted_attachments; $review_deleted_attachments[] = [$id, $force]; return true; }
+
 require_once dirname(__DIR__) . '/includes/class-product-reviews.php';
 
 function expect_review_media($condition, $message) {
@@ -82,6 +95,23 @@ expect_review_media(1 === $review_media_upload_calls, 'request-declared size mus
 $source = file_get_contents(dirname(__DIR__) . '/includes/class-product-reviews.php');
 expect_review_media(false !== strpos($source, "superwoo_rate_limit('review_media_upload', 5, HOUR_IN_SECONDS)"), 'review media must have a per-client hourly submission limit');
 expect_review_media(false !== strpos($source, '$remaining_bytes = 20 * MB_IN_BYTES;'), 'a review submission must start with the 20 MB aggregate budget');
+
+// Spam submissions never store media, and the rate limit is not consumed.
+$review_rate_limit_calls = 0;
+$_FILES['superwoo_review_media'] = ['name' => 'spam.jpg', 'type' => 'image/jpeg', 'tmp_name' => '/tmp/spam.jpg', 'error' => 0, 'size' => 100];
+$reviews->save_review_images(11, 'spam', ['comment_post_ID' => 1]);
+expect_review_media(0 === $review_rate_limit_calls && 1 === $review_media_upload_calls, 'spam review must not store media');
+unset($_FILES['superwoo_review_media']);
+
+// Permanently deleting a review removes only that review's uploads.
+$reviews->delete_review_media(42);
+expect_review_media([[700, true], [701, true]] === $review_deleted_attachments, 'deleting a review must delete exactly its own uploaded media');
+$review_deleted_attachments = [];
+$reviews->delete_review_media(99);
+expect_review_media([] === $review_deleted_attachments, 'deleting a review without uploads must not delete any media');
+
+$template = file_get_contents(dirname(__DIR__) . '/templates/review-form-fields.php');
+expect_review_media(false === strpos($template, '50 MB') && false !== strpos($template, 'max 20 MB each'), 'form text must match the 20 MB video limit');
 
 unlink($first_file);
 unlink($second_file);
