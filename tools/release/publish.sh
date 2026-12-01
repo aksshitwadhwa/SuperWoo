@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish a built SuperWoo release to the update server over FTPS.
+# Publish a built SuperWoo release to the update server over FTPS (curl).
 #
 #   tools/release/publish.sh 1.6.36 --dry-run          # checks only, uploads nothing
 #   tools/release/publish.sh 1.6.36 --confirm 1.6.36   # publishes to ALL sites
@@ -9,7 +9,7 @@
 #
 # Connection settings come from .release.env in the repo root (gitignored):
 #   RELEASE_FTP_HOST=ftp.example.com
-#   RELEASE_FTP_DIR=/public_html/plugins/superwoo
+#   RELEASE_FTP_DIR=/   (path as seen by the FTP account; / if the account is scoped to the superwoo folder)
 # The login comes from ~/.netrc (chmod 600), which the owner creates:
 #   machine ftp.example.com login USER password PASS
 # This script never reads, prints or accepts the password itself.
@@ -51,11 +51,15 @@ for f in "$ZIP_NAME" update.json SHA256SUMS.txt; do [ -f "$OUT/$f" ] || fail "mi
 [ "$(jq -r .package_size "$OUT/update.json")" = "$(stat -f %z "$OUT/$ZIP_NAME")" ] || fail "manifest size does not match the zip"
 [ "$(jq -r .package "$OUT/update.json")" = "$PUBLIC_BASE/$ZIP_NAME" ] || fail "manifest package URL is wrong"
 
-ftp() {
-  lftp -c "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ftp:ssl-protect-list true;
-           set ssl:verify-certificate true; set net:max-retries 2; set net:timeout 30;
-           open ftp://$RELEASE_FTP_HOST; cd '$RELEASE_FTP_DIR'; $1"
-}
+# curl reads ~/.netrc reliably (lftp ignored it and logged in anonymously).
+# Explicit FTPS with certificate verification; passive mode without EPSV.
+REMOTE_DIR="/${RELEASE_FTP_DIR#/}"; REMOTE_DIR="${REMOTE_DIR%/}/"; [ "$REMOTE_DIR" = "//" ] && REMOTE_DIR="/"
+FTP_URL="ftp://$RELEASE_FTP_HOST$REMOTE_DIR"
+FTP_OPTS=(-sS --netrc --ssl-reqd --disable-epsv --connect-timeout 20 --max-time 600 --retry 1)
+ftp_list() { curl "${FTP_OPTS[@]}" --list-only "$FTP_URL" | tr -d '\r'; }
+ftp_put()  { curl "${FTP_OPTS[@]}" -T "$1" "$FTP_URL$2" -o /dev/null; }
+ftp_get()  { curl "${FTP_OPTS[@]}" -o "$2" "$FTP_URL$1"; }
+ftp_mv()   { curl "${FTP_OPTS[@]}" -Q "RNFR $REMOTE_DIR$1" -Q "RNTO $REMOTE_DIR$2" --list-only "$FTP_URL" -o /dev/null; }
 https_get() { curl -fsS --proto '=https' --max-redirs 0 --max-time 60 -o "$2" "$1"; }
 
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
@@ -70,7 +74,7 @@ cp "$WORK/live.json" "$OUT/update.json.live-before-$TS"
 echo "    live version $LIVE_VERSION"
 
 step "2. Connect over FTPS and check the target name is free"
-LISTING="$(ftp "cls -1")" || fail "FTPS connection or login failed"
+LISTING="$(ftp_list)" || fail "FTPS connection or login failed"
 printf '%s\n' "$LISTING" | grep -qx "update.json" || fail "update.json not found in $RELEASE_FTP_DIR (wrong directory?)"
 ! printf '%s\n' "$LISTING" | grep -qx "$ZIP_NAME" || fail "$ZIP_NAME already exists on the server; versions are immutable"
 
@@ -84,25 +88,27 @@ TMP_JSON="update.json.candidate-$VERSION-$TS"
 ROLLBACK_JSON="update.json.rollback-$LIVE_VERSION-before-$VERSION-$TS"
 
 step "3. Upload zip and manifest to temporary names"
-ftp "put '$OUT/$ZIP_NAME' -o '$TMP_ZIP'; put '$OUT/update.json' -o '$TMP_JSON'" || fail "upload failed"
+ftp_put "$OUT/$ZIP_NAME" "$TMP_ZIP" || fail "zip upload failed"
+ftp_put "$OUT/update.json" "$TMP_JSON" || fail "manifest upload failed"
 
 step "4. Verify staged bytes over FTPS and HTTPS"
-ftp "get '$TMP_ZIP' -o '$WORK/ftp.zip'; get '$TMP_JSON' -o '$WORK/ftp.json'" || fail "download-back failed"
+ftp_get "$TMP_ZIP" "$WORK/ftp.zip" || fail "zip download-back failed"
+ftp_get "$TMP_JSON" "$WORK/ftp.json" || fail "manifest download-back failed"
 cmp -s "$WORK/ftp.zip" "$OUT/$ZIP_NAME" || fail "staged zip differs over FTPS"
 cmp -s "$WORK/ftp.json" "$OUT/update.json" || fail "staged manifest differs over FTPS"
 https_get "$PUBLIC_BASE/$TMP_ZIP" "$WORK/https-tmp.zip" || fail "staged zip not reachable over HTTPS"
 cmp -s "$WORK/https-tmp.zip" "$OUT/$ZIP_NAME" || fail "staged zip differs over HTTPS"
 
 step "5. Activate the versioned zip and verify it publicly"
-ftp "mv '$TMP_ZIP' '$ZIP_NAME'" || fail "rename of zip failed"
+ftp_mv "$TMP_ZIP" "$ZIP_NAME" || fail "rename of zip failed"
 CODE="$(curl -sS --proto '=https' --max-redirs 0 -o "$WORK/public.zip" -w '%{http_code}' "$PUBLIC_BASE/$ZIP_NAME")"
 [ "$CODE" = "200" ] || fail "public zip returned HTTP $CODE"
 cmp -s "$WORK/public.zip" "$OUT/$ZIP_NAME" || fail "public zip bytes differ"
 
 step "6. Swap update.json (previous feed kept as $ROLLBACK_JSON)"
-ftp "mv update.json '$ROLLBACK_JSON'" || fail "could not move the live feed aside; live feed unchanged"
-if ! ftp "mv '$TMP_JSON' update.json"; then
-  ftp "mv '$ROLLBACK_JSON' update.json" || true
+ftp_mv update.json "$ROLLBACK_JSON" || fail "could not move the live feed aside; live feed unchanged"
+if ! ftp_mv "$TMP_JSON" update.json; then
+  ftp_mv "$ROLLBACK_JSON" update.json || true
   fail "could not activate the new feed; previous feed restored"
 fi
 
