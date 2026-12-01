@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.39",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.39.zip",
+  "sha256": "da26df4ace52da7fb2cecd04a5f0a95e252cd14910c31e8be9adabbc468044f1",
+  "package_size": 328934,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Keeps the cart page in sync with the cart drawer and clears stale cached SuperWoo scripts after updates."
+}
