@@ -73,7 +73,11 @@
         var footer = control && control.closest('.superwoo-cart-drawer__footer');
         var checkbox = footer && footer.querySelector('[data-superwoo-privacy-consent]');
 
-        if (control && pendingCartWork && Date.now() - pendingCartWorkSince < CART_REQUEST_TIMEOUT_MS) {
+        // Quantity edits are debounced and the request queue covers coupons,
+        // removals and cross-sell adds. The cart-update part is bounded by
+        // CART_REQUEST_TIMEOUT_MS so a stalled request cannot block checkout.
+        if (control && ((pendingCartWork && Date.now() - pendingCartWorkSince < CART_REQUEST_TIMEOUT_MS)
+            || Object.keys(quantityEdits).length || cartRequestTail.state() === 'pending')) {
             event.preventDefault();
             event.stopImmediatePropagation();
             announce(SuperWooCart.i18n.updating);
