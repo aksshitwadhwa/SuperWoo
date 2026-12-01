@@ -64,6 +64,14 @@ class SuperWoo_Product_Content {
         if (!function_exists('is_product') || !is_product()) {
             return;
         }
+        self::enqueue();
+    }
+
+    /** Styles/scripts for the blocks; safe to call late (prints in the footer). */
+    public static function enqueue() {
+        if (wp_style_is('superwoo-product-content', 'enqueued')) {
+            return;
+        }
         $css = SUPERWOO_PATH . 'public/css/product-content.css';
         $js = SUPERWOO_PATH . 'public/js/product-content.js';
         wp_enqueue_style('superwoo-pdp-fonts', 'https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap', [], null);
@@ -231,6 +239,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $v = self::values($product->get_id());
         $title = '' !== $v['title'] ? $v['title'] : $product->get_name();
         $subtitle = '' !== $v['subtitle'] ? $v['subtitle'] : wp_strip_all_tags((string) $product->get_short_description());
@@ -256,6 +265,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $v = self::values($product->get_id());
         $p = self::initial_price($product);
         $save = self::save_percent($p['price'], $p['regular']);
@@ -277,6 +287,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $v = self::values($product->get_id());
         $tags = self::lines($v['tags']);
         if (empty($tags) && '' === $v['disclaimer']) {
@@ -299,6 +310,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $v = self::values($product->get_id());
         $items = self::benefit_rows($v['benefits']);
         if (empty($items) && function_exists('get_the_terms')) {
@@ -337,6 +349,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $v = self::values($product->get_id());
         $items = self::ingredient_rows($v['ingredients']);
         if (empty($items)) {
@@ -374,6 +387,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $v = self::values($product->get_id());
         $html = (string) get_post_meta($product->get_id(), 'product_how_to_use', true);
         if ('' === trim(wp_strip_all_tags($html)) && '' === $v['how_to_highlight']) {
@@ -397,6 +411,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $v = self::values($product->get_id());
         $s = self::settings();
         $items = [];
@@ -439,6 +454,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $settings = function_exists('superwoo_get_settings') ? superwoo_get_settings() : [];
         $full = '';
         if (class_exists('SuperWoo_Product_Reviews') && !empty($settings['enable_reviews'])) {
@@ -472,6 +488,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $atts = shortcode_atts(['limit' => 4, 'heading' => __('You may also like', 'superwoo')], $atts);
         $ids = wc_get_related_products($product->get_id(), max(1, min(8, absint($atts['limit']))));
         if (empty($ids)) {
@@ -517,6 +534,7 @@ class SuperWoo_Product_Content {
         if (!$product) {
             return '';
         }
+        self::enqueue();
         $v = self::values($product->get_id());
         if (self::benefit_rows($v['benefits']) || self::ingredient_rows($v['ingredients'])) {
             return '';
@@ -534,6 +552,7 @@ class SuperWoo_Product_Content {
         if (!$product || !$product->is_purchasable()) {
             return '';
         }
+        self::enqueue();
         $v = self::values($product->get_id());
         $p = self::initial_price($product);
         ob_start();
