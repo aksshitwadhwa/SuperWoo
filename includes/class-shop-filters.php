@@ -316,6 +316,9 @@ class SuperWoo_Shop_Filters {
 
     private static function request_array($key) {
         $values = isset($_GET[$key]) ? (array) wp_unslash($_GET[$key]) : [];
+        // Nested arrays (?key[0][]=x) would reach sanitize_title() and throw a
+        // PHP 8 TypeError in pre_get_posts, returning a 500 for the shop page.
+        $values = array_map('strval', array_filter($values, 'is_scalar'));
         return array_values(array_unique(array_filter(array_map('sanitize_title', $values))));
     }
 

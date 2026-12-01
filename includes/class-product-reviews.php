@@ -2,6 +2,9 @@
 defined('ABSPATH') || exit;
 
 class SuperWoo_Product_Reviews {
+    /** @var array|null Comment ID => [[attachment ID, mime type], ...] for the current render. */
+    private $attachment_map = null;
+
     public function hooks() {
         $settings = superwoo_get_settings();
         if (empty($settings['enable_reviews'])) {
@@ -12,6 +15,9 @@ class SuperWoo_Product_Reviews {
         add_shortcode('superwoo_product_reviews', [$this, 'shortcode']);
         add_action('wp_enqueue_scripts', [$this, 'register_assets']);
         add_action('comment_post', [$this, 'save_review_images'], 20, 3);
+        // Remove a review's uploaded files when the review itself is
+        // permanently deleted (including WordPress's scheduled spam/trash purge).
+        add_action('delete_comment', [$this, 'delete_review_media'], 10, 1);
         add_filter('comment_post_redirect', [$this, 'review_submission_redirect'], 20, 2);
     }
 
@@ -116,6 +122,8 @@ class SuperWoo_Product_Reviews {
                 'number'  => 0,
             ]);
         }
+
+        $this->prime_review_attachments(wp_list_pluck($comments, 'comment_ID'));
 
         $reviews = [];
         foreach ($comments as $comment) {
@@ -283,7 +291,56 @@ class SuperWoo_Product_Reviews {
         return array_values($unique);
     }
 
+    /**
+     * Load the media for every listed review in one attachment query (plus
+     * one batched postmeta query) instead of two queries per review.
+     * Keys: comment ID => list of [attachment ID, mime type].
+     */
+    private function prime_review_attachments($comment_ids) {
+        $this->attachment_map = [];
+        $comment_ids = array_values(array_unique(array_filter(array_map('absint', (array) $comment_ids))));
+        foreach ($comment_ids as $comment_id) {
+            $this->attachment_map[$comment_id] = [];
+        }
+
+        foreach (array_chunk($comment_ids, 500) as $chunk) {
+            $attachments = get_posts([
+                'post_type'              => 'attachment',
+                'post_status'            => 'inherit',
+                'posts_per_page'         => -1,
+                // Same order the per-review query used (get_posts default).
+                'orderby'                => 'date',
+                'order'                  => 'DESC',
+                'no_found_rows'          => true,
+                'update_post_term_cache' => false,
+                'meta_query'             => [[
+                    'key'     => '_superwoo_review_comment_id',
+                    'value'   => array_map('strval', $chunk),
+                    'compare' => 'IN',
+                ]],
+            ]);
+
+            foreach ($attachments as $attachment) {
+                $owner = absint(get_post_meta($attachment->ID, '_superwoo_review_comment_id', true));
+                if (isset($this->attachment_map[$owner])) {
+                    $this->attachment_map[$owner][] = [(int) $attachment->ID, (string) $attachment->post_mime_type];
+                }
+            }
+        }
+    }
+
     private function get_review_attachment_ids($comment_id, $mime_prefix) {
+        $comment_id = absint($comment_id);
+        if (is_array($this->attachment_map) && isset($this->attachment_map[$comment_id])) {
+            $ids = [];
+            foreach ($this->attachment_map[$comment_id] as $entry) {
+                if (0 === strpos($entry[1], $mime_prefix)) {
+                    $ids[] = $entry[0];
+                }
+            }
+            return $ids;
+        }
+
         $attachments = get_posts([
             'post_type'      => 'attachment',
             'post_status'    => 'inherit',
@@ -450,6 +507,12 @@ class SuperWoo_Product_Reviews {
             return;
         }
 
+        // Never host files for submissions WordPress already rejected as spam.
+        // Held (pending) reviews still keep their media for moderation.
+        if ('spam' === $comment_approved || 'trash' === $comment_approved) {
+            return;
+        }
+
         $nonce = isset($_POST['superwoo_review_images_nonce']) ? sanitize_text_field(wp_unslash($_POST['superwoo_review_images_nonce'])) : '';
         if (!$nonce || !wp_verify_nonce($nonce, 'superwoo_review_images_' . $post_id)) {
             return;
@@ -500,6 +563,31 @@ class SuperWoo_Product_Reviews {
 
         foreach (array_merge($image_ids, $video_ids) as $attachment_id) {
             update_post_meta($attachment_id, '_superwoo_review_comment_id', $comment_id);
+        }
+    }
+
+    /** Delete only attachments this plugin uploaded for the given review. */
+    public function delete_review_media($comment_id) {
+        $comment_id = absint($comment_id);
+        if (!$comment_id) {
+            return;
+        }
+
+        $attachment_ids = get_posts([
+            'post_type'      => 'attachment',
+            'post_status'    => 'any',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+            'meta_key'       => '_superwoo_review_comment_id',
+            'meta_value'     => (string) $comment_id,
+        ]);
+
+        foreach (array_map('absint', (array) $attachment_ids) as $attachment_id) {
+            // Re-check ownership so media shared with anything else is never removed.
+            if ($comment_id === absint(get_post_meta($attachment_id, '_superwoo_review_comment_id', true))) {
+                wp_delete_attachment($attachment_id, true);
+            }
         }
     }
 
