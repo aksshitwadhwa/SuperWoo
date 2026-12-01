@@ -83,8 +83,8 @@ function wp_generate_uuid4() { return bin2hex(random_bytes(16)); }
 function add_action($hook, $callback, $priority = 10, $args = 1) {}
 function is_admin() { return false; }
 function wp_doing_ajax() { return false; }
-function is_checkout() { return false; }
-function is_order_received_page() { return false; }
+function is_checkout() { return !empty($GLOBALS['buy_now_is_checkout']) || !empty($GLOBALS['buy_now_order_received']); }
+function is_order_received_page() { return !empty($GLOBALS['buy_now_order_received']); }
 function check($condition, $message) { if (!$condition) { fwrite(STDERR, "FAIL: $message\n"); exit(1); } }
 
 require_once dirname(__DIR__) . '/includes/class-buy-now-cart.php';
@@ -370,5 +370,72 @@ $_POST = ['nonce' => 'valid'];
 try { $flight_module->ajax_snapshot_cart(); } catch (Buy_Now_Response $response) { $reenabled_snapshot = $response->payload; }
 check(!empty($reenabled_snapshot['success']) && isset($flight_session->get('superwoo_buy_now_saved_cart_v1')['cart']['newer-committed-cart'])
     && empty($GLOBALS['buy_now_settings']['enable_cart_drawer']) && empty($GLOBALS['buy_now_settings']['enable_bundle_offers']), 'Buy Now switch did not re-enable independently of Smart Cart and Offers');
+
+// --- Regression: edge cases found in the 2026-12 audit -------------------
+$GLOBALS['buy_now_settings'] = ['enable_buy_now_cart_preservation' => true];
+function edge_setup() {
+    $session = new Buy_Now_Session();
+    $cart = new Buy_Now_Cart();
+    $cart->session = new Buy_Now_Cart_Session_Proxy();
+    $cart->items = ['real-a' => ['product_id' => 1, 'quantity' => 3]];
+    $session->set('cart', $cart->items);
+    $GLOBALS['buy_now_wc'] = (object) ['cart' => $cart, 'session' => $session];
+    $snapshot = ['created_at' => time(), 'flow_id' => 'edge-flow', 'cart' => $cart->items,
+        'applied_coupons' => [], 'chosen_shipping_methods' => null, 'shipping_method_counts' => null, 'previous_shipping_methods' => null];
+    $session->set('superwoo_buy_now_saved_cart_v1', $snapshot);
+    $session->save_data();
+    // Temporary Buy Now product left in the session by an interrupted request.
+    $cart->items = ['buy-now' => ['product_id' => 10, 'quantity' => 1]];
+    $session->set('cart', $cart->items);
+    return [$session, $cart];
+}
+
+// Cart-drawer checkout must be built from the real cart, not a leftover Buy Now product.
+[$edge_session, $edge_cart] = edge_setup();
+$edge_module = new SuperWoo_Buy_Now_Cart();
+$drawer_request = new Buy_Now_Request(['pdpCheckout' => '']);
+$edge_module->remember_before_razorpay_request(null, $drawer_request, '/1cc/v1/order/create', []);
+check(isset($edge_cart->items['real-a']) && !isset($edge_cart->items['buy-now']), 'cart-drawer checkout was built from a leftover Buy Now cart');
+check(null === $edge_session->get('superwoo_buy_now_saved_cart_v1'), 'cart-drawer checkout did not end the stale Buy Now flow');
+
+// A product-page Buy Now order/create must not restore early.
+[$edge_session, $edge_cart] = edge_setup();
+$edge_module->remember_before_razorpay_request(null, new Buy_Now_Request(['pdpCheckout' => 'true']), '/1cc/v1/order/create', []);
+check(isset($edge_cart->items['buy-now']), 'product-page Buy Now restored the normal cart before its own order');
+
+// Order-received: nothing at priority 0, restore after WooCommerce clears the paid cart.
+[$edge_session, $edge_cart] = edge_setup();
+$GLOBALS['buy_now_order_received'] = true;
+$edge_module->restore_on_storefront();
+check(isset($edge_cart->items['buy-now']), 'order-received restored before WooCommerce cleared the paid cart');
+$edge_cart->empty_cart(); // what wc_clear_cart_after_payment does at priority 20
+$edge_session->set('cart', []);
+$edge_module->restore_after_order_received();
+check(isset($edge_cart->items['real-a']) && 3 === $edge_cart->items['real-a']['quantity'], 'Buy Now payment wiped the original cart');
+$GLOBALS['buy_now_order_received'] = false;
+
+// Checkout page keeps the temporary cart.
+[$edge_session, $edge_cart] = edge_setup();
+$GLOBALS['buy_now_is_checkout'] = true;
+$edge_module->restore_on_storefront();
+check(isset($edge_cart->items['buy-now']), 'checkout page restored the cart mid-payment');
+$GLOBALS['buy_now_is_checkout'] = false;
+
+// Native WooCommerce cart form edits finalize the snapshot first.
+[$edge_session, $edge_cart] = edge_setup();
+$_POST = ['update_cart' => 'Update cart'];
+$edge_module->restore_before_native_cart_form();
+check(isset($edge_cart->items['real-a']) && null === $edge_session->get('superwoo_buy_now_saved_cart_v1'), 'native cart update did not finalize Buy Now recovery');
+[$edge_session, $edge_cart] = edge_setup();
+$_POST = [];
+$edge_module->restore_before_native_cart_form();
+check(isset($edge_cart->items['buy-now']), 'non-cart request finalized Buy Now recovery');
+
+// Native coupon AJAX finalizes too.
+[$edge_session, $edge_cart] = edge_setup();
+$_GET = ['wc-ajax' => 'apply_coupon'];
+$edge_module->restore_before_cart_fragments();
+check(isset($edge_cart->items['real-a']) && null === $edge_session->get('superwoo_buy_now_saved_cart_v1'), 'native coupon AJAX did not finalize Buy Now recovery');
+$_GET = [];
 
 echo "PASS: Buy Now persistence, shipping-method snapshot, duplicate callback idempotence, session replacement, retry, original-cart edits, order isolation, coupons, variations and failure handling\n";
