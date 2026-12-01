@@ -15,6 +15,9 @@ class SuperWoo_Product_Reviews {
         add_shortcode('superwoo_product_reviews', [$this, 'shortcode']);
         add_action('wp_enqueue_scripts', [$this, 'register_assets']);
         add_action('comment_post', [$this, 'save_review_images'], 20, 3);
+        // Remove a review's uploaded files when the review itself is
+        // permanently deleted (including WordPress's scheduled spam/trash purge).
+        add_action('delete_comment', [$this, 'delete_review_media'], 10, 1);
         add_filter('comment_post_redirect', [$this, 'review_submission_redirect'], 20, 2);
     }
 
@@ -504,6 +507,12 @@ class SuperWoo_Product_Reviews {
             return;
         }
 
+        // Never host files for submissions WordPress already rejected as spam.
+        // Held (pending) reviews still keep their media for moderation.
+        if ('spam' === $comment_approved || 'trash' === $comment_approved) {
+            return;
+        }
+
         $nonce = isset($_POST['superwoo_review_images_nonce']) ? sanitize_text_field(wp_unslash($_POST['superwoo_review_images_nonce'])) : '';
         if (!$nonce || !wp_verify_nonce($nonce, 'superwoo_review_images_' . $post_id)) {
             return;
@@ -554,6 +563,31 @@ class SuperWoo_Product_Reviews {
 
         foreach (array_merge($image_ids, $video_ids) as $attachment_id) {
             update_post_meta($attachment_id, '_superwoo_review_comment_id', $comment_id);
+        }
+    }
+
+    /** Delete only attachments this plugin uploaded for the given review. */
+    public function delete_review_media($comment_id) {
+        $comment_id = absint($comment_id);
+        if (!$comment_id) {
+            return;
+        }
+
+        $attachment_ids = get_posts([
+            'post_type'      => 'attachment',
+            'post_status'    => 'any',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+            'meta_key'       => '_superwoo_review_comment_id',
+            'meta_value'     => (string) $comment_id,
+        ]);
+
+        foreach (array_map('absint', (array) $attachment_ids) as $attachment_id) {
+            // Re-check ownership so media shared with anything else is never removed.
+            if ($comment_id === absint(get_post_meta($attachment_id, '_superwoo_review_comment_id', true))) {
+                wp_delete_attachment($attachment_id, true);
+            }
         }
     }
 
