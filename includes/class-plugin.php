@@ -18,6 +18,9 @@ class SuperWoo_Plugin {
         // Move any legacy fatal log out of the public wp-content root.
         superwoo_fatal_log_file_path();
 
+        // Clear WP Rocket's minified copies once after each SuperWoo update.
+        (new SuperWoo_Cache_Busting())->hooks();
+
         // Receive-only endpoint for Razorpay's abandoned-cart notification.
         // It records a redacted receipt summary and has no order/payment hooks.
         (new SuperWoo_Razorpay_Abandoned_Webhook())->hooks();

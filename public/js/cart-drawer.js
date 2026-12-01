@@ -684,6 +684,22 @@
         return result.promise();
     }
 
+    // The WooCommerce /cart page renders its own table and totals. After the
+    // drawer changes the cart, ask WooCommerce's cart.js to re-render them so
+    // the page never shows stale quantities (its +/- would then act on old
+    // values). Debounced so rapid edits cause one refresh.
+    var cartPageRefreshTimer = null;
+    function refreshWooCartPage() {
+        if (!$('body').hasClass('woocommerce-cart') || !$('.woocommerce-cart-form').length) {
+            return;
+        }
+        window.clearTimeout(cartPageRefreshTimer);
+        cartPageRefreshTimer = window.setTimeout(function () {
+            cartPageRefreshTimer = null;
+            $(document.body).trigger('wc_update_cart');
+        }, 250);
+    }
+
     function post(action, data, $item, options) {
         var generation = cartMutationGeneration;
         options = options || {};
@@ -714,6 +730,9 @@
                         drawerFresh = true;
                     }
                     syncProductQuantityFromDrawer();
+                    if (action !== 'superwoo_refresh_cart_drawer') {
+                        refreshWooCartPage();
+                    }
                     syncOfferState(response.data.offerState, showOfferEvents(response.data.offerEvents));
                     if (typeof response.data.count !== 'undefined') {
                         setCartCount(response.data.count);

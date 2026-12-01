@@ -83,6 +83,16 @@ may remain and are harmless.
   WordPress admin -> Dashboard -> Updates -> Check Again on one site, and
   confirm that site shows X.Y.Z working.
 
+### Page caches on updated sites
+WP Rocket (and similar optimizers) keep minified copies of SuperWoo's scripts
+and can serve the old ones after an update; GGM ran pre-1.6.36 drawer code
+until its cache was cleared. From the version that ships
+`includes/class-cache-busting.php`, each site clears WP Rocket's minify and
+page cache itself on the first request after updating. Still verify on one
+updated site: view source and check that `cart-drawer.js` (direct or under
+`wp-content/cache/min/`) contains code from this release. If it does not, use
+WP Rocket -> Clear and Preload Cache on that site (with the owner's OK).
+
 ## Rolling back
 Restoring the old `update.json` only stops sites that have not updated yet; it
 does not downgrade sites already on the new version. To undo a bad release
