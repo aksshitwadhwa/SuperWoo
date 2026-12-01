@@ -4,7 +4,7 @@ Tags: woocommerce, cart drawer, product benefits, faq, bundle discounts
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.36
+Stable tag: 1.6.37
 License: GPLv2 or later
 
 SuperWoo adds WooCommerce product benefit icons, how-to content, product FAQs, shoppable videos, bundle offer rules, cart notices, and an AJAX cart drawer.
@@ -57,6 +57,9 @@ Elementor:
 5. Configure offer rules under WooCommerce > Offers.
 
 == Changelog ==
+
+= 1.6.37 =
+* Fix Razorpay Magic Checkout showing "Pay ₹1" when checking out from the cart drawer or product page. The sheet now waits for its order before opening (8-second fallback so checkout is never blocked).
 
 = 1.6.36 =
 * Fix Add to Cart resetting an existing cart line to quantity 1; the line now increases.
