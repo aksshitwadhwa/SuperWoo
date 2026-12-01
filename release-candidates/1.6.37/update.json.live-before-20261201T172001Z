@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.36",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.36.zip",
+  "sha256": "de34d7a3c8e0942db2cb063a30ee80856e7f3b59814782bdf1bc3bdeaf0577d7",
+  "package_size": 325073,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Fixes checkout cart quantity and stuck-checkout issues, Buy Now cart loss, shop filter crash, review page speed and review upload cleanup."
+}
