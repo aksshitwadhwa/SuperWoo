@@ -69,7 +69,9 @@
         var footer = control && control.closest('.superwoo-cart-drawer__footer');
         var checkbox = footer && footer.querySelector('[data-superwoo-privacy-consent]');
 
-        if (control && pendingCartWork) {
+        // The quantity input changes before its debounced WooCommerce write.
+        // The request queue also covers coupons, removals and cross-sell adds.
+        if (control && (pendingCartWork || Object.keys(quantityEdits).length || cartRequestTail.state() === 'pending')) {
             event.preventDefault();
             event.stopImmediatePropagation();
             announce(SuperWooCart.i18n.updating);

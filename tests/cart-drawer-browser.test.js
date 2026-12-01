@@ -60,7 +60,7 @@ function fragment(qty) {
     '<button type="button" data-superwoo-qty-plus>+</button>' +
     '<span class="superwoo-cart-item__price">INR'+amount+'</span></div></div>' +
     '<div class="superwoo-cart-total">INR'+amount+'</div>' +
-    '<div class="superwoo-cart-primary">INR'+amount+'</div></div>';
+    '<button id="btn-1cc-mini-cart" class="superwoo-cart-primary checkout" type="button">INR'+amount+'</button></div>';
   return {success:true, data:{
     fragments:{'.superwoo-cart-drawer__inner':inner},
     preserveCrossSells:true, count:qty, updatedQuantity:qty, offerState:{discounts:{},gifts:{}}
@@ -138,8 +138,17 @@ async function run() {
   document.querySelector('[data-superwoo-cart-scroll]').scrollTop = 30;
   document.querySelector('[data-superwoo-qty-plus]').click();
   assert(qty() === '3' && total() === 'INR1998', 'quantity did not respond immediately or price changed before WooCommerce confirmed it');
-  await wait(180);
+  checkout.click();
+  assert(checkoutClicks===1, 'checkout opened while a quantity edit was waiting to be sent');
+  await wait(50);
+  checkout.click();
+  assert(checkoutClicks===1, 'checkout opened before WooCommerce acknowledged the quantity');
+  await wait(130);
   assert(qty() === '3' && price() === 'INR2997' && total() === 'INR2997', 'first AJAX update did not refresh quantity and prices');
+  var refreshedCheckout=document.getElementById('btn-1cc-mini-cart');
+  refreshedCheckout.addEventListener('click',function(){checkoutClicks+=1;});
+  refreshedCheckout.click();
+  assert(checkoutClicks===2, 'checkout stayed blocked after WooCommerce confirmed the total');
   assert(document.querySelector('[data-test-recommendation]'), 'compact response removed recommendation cards');
   assert(document.querySelector('[data-superwoo-cart-scroll]').scrollTop === 30, 'cart jumped to the top after quantity update');
   assert(browserTest.refreshes === 0, 'duplicate Woo fragments request raced with the cart response');
@@ -197,7 +206,18 @@ async function run() {
   await wait(220);
   assert(qty() === '10' && total() === 'INR9990', 'queued clicks were not saved after the first response');
   assert(browserTest.calls.length === callsBeforeBurst + 2, 'in-flight clicks caused duplicate or lost requests');
-  document.getElementById('result').textContent = 'PASS: fast quantity edits, saved totals, nonce retry, failure rollback, fallback and burst coalescing';
+  var couponRemove = document.createElement('button');
+  couponRemove.setAttribute('data-superwoo-remove-coupon', 'fixture');
+  dialog.appendChild(couponRemove);
+  couponRemove.click();
+  var magicButton = document.getElementById('btn-1cc-mini-cart');
+  magicButton.addEventListener('click',function(){checkoutClicks+=1;});
+  magicButton.click();
+  assert(checkoutClicks===2, 'Magic Checkout opened during a pending coupon removal');
+  await wait(40);
+  magicButton.click();
+  assert(checkoutClicks===3, 'Magic Checkout stayed blocked after coupon removal was rejected');
+  document.getElementById('result').textContent = 'PASS: checkout waits for quantity and coupon updates, saved totals, nonce retry, failure rollback, fallback and burst coalescing';
 }
 run().catch(function (error) { document.getElementById('result').textContent = 'FAIL: ' + error.message; });
 </script></body></html>`;
