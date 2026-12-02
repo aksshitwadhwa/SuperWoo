@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.45",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.45.zip",
+  "sha256": "d1605ca3ff253e568441932f8d8914ae211b7afa8907fdc2a9e38d28e847298a",
+  "package_size": 347566,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Stops double cart adds, recovers stale cart drawers, shows honest shipping, and removes an uncached cart request on every page view."
+}
