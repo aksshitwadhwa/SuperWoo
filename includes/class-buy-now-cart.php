@@ -18,6 +18,9 @@ class SuperWoo_Buy_Now_Cart {
         add_action('wp_ajax_nopriv_superwoo_snapshot_buy_now_cart', [$this, 'ajax_snapshot_cart']);
         add_action('wp_ajax_superwoo_refresh_buy_now_nonce', [$this, 'ajax_refresh_snapshot_nonce']);
         add_action('wp_ajax_nopriv_superwoo_refresh_buy_now_nonce', [$this, 'ajax_refresh_snapshot_nonce']);
+        // Runs after REST authentication and before any 1cc permission check
+        // or callback can start WooCommerce's session.
+        add_filter('rest_pre_dispatch', [$this, 'shield_signed_in_session_from_gateway_request'], 1, 3);
         add_filter('rest_dispatch_request', [$this, 'restore_before_regular_cart_api'], 4, 4);
         add_filter('rest_dispatch_request', [$this, 'remember_before_razorpay_request'], 3, 4);
         add_filter('rest_dispatch_request', [$this, 'prepare_razorpay_order'], 5, 4);
@@ -95,6 +98,40 @@ class SuperWoo_Buy_Now_Cart {
         }
         nocache_headers();
         wp_send_json_success(['nonce' => wp_create_nonce('superwoo_buy_now_snapshot')]);
+    }
+
+    /**
+     * Razorpay sends /1cc/v1/abandoned-cart without the X-WP-Nonce header, so
+     * WordPress runs it as a logged-out request. WooCommerce then sees a
+     * signed-in shopper's session cookie with no signed-in user and destroys
+     * that session: the cart, SuperWoo's Buy Now snapshot and the cart cookies.
+     * The next page load rebuilt the cart from the persistent cart, which still
+     * held the temporary Buy Now product. Hide that cookie from this one
+     * request so WooCommerce starts a throwaway guest session instead.
+     */
+    public function shield_signed_in_session_from_gateway_request($result, $server, $request) {
+        if (null !== $result || !is_object($request) || !method_exists($request, 'get_route')
+            || 0 !== strpos((string) $request->get_route(), '/1cc/v1/') || get_current_user_id()) {
+            return $result;
+        }
+        self::hide_signed_in_session_cookie();
+        return $result;
+    }
+
+    /** Remove a registered customer's WooCommerce session cookie from the current request only. */
+    public static function hide_signed_in_session_cookie() {
+        $cookie_name = apply_filters('woocommerce_cookie', 'wp_woocommerce_session_' . (defined('COOKIEHASH') ? COOKIEHASH : ''));
+        if (empty($_COOKIE[$cookie_name]) || !is_string($_COOKIE[$cookie_name])) {
+            return false;
+        }
+        $customer_id = explode('||', wp_unslash($_COOKIE[$cookie_name]))[0];
+        // WooCommerce gives signed-in customers their numeric user id and
+        // guests a generated id ("t_" prefixed or a 32-character hash).
+        if (!ctype_digit($customer_id) || (int) $customer_id < 1) {
+            return false;
+        }
+        unset($_COOKIE[$cookie_name]);
+        return true;
     }
 
     /** A normal Store API cart read must never expose Razorpay's temporary cart. */
