@@ -143,6 +143,8 @@ unset(WC()->cart->cart_contents['item-key']['superwoo_free_gift']);
 
 $invalid = run_request(3, 'missing-key');
 check(!$invalid['success'] && WC()->cart->calculation_calls === $before, 'unknown key changed the cart');
+check($invalid['status'] === 409 && $invalid['data']['code'] === 'superwoo_cart_changed', 'stale drawer key was not identified as a changed cart');
+check(isset($invalid['data']['fragments']['.superwoo-cart-drawer__inner']) && isset($invalid['data']['count']), 'stale drawer key did not return the current cart to redraw');
 $restore_count = count(SuperWoo_Buy_Now_Cart::$restorations);
 $nonce = run_request(3, 'item-key', 'invalid');
 check(!$nonce['success'] && $nonce['status'] === 403, 'invalid nonce was accepted');

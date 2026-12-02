@@ -757,9 +757,17 @@
                 }
             })
             .fail(function (xhr) {
+                var failure = xhr && xhr.responseJSON && xhr.responseJSON.data ? xhr.responseJSON.data : null;
                 drawerFresh = false;
-                var message = xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message
-                    ? xhr.responseJSON.data.message : SuperWooCart.i18n.error;
+                // The server's cart changed under a stale drawer: redraw from
+                // the cart it returned so the next edit targets real lines.
+                if (failure && failure.fragments && failure.fragments['.superwoo-cart-drawer__inner']) {
+                    replaceFragments(failure.fragments, !!failure.preserveCrossSells);
+                    drawerFresh = true;
+                    if (typeof failure.count !== 'undefined') { setCartCount(failure.count); }
+                    syncProductQuantityFromDrawer();
+                }
+                var message = failure && failure.message ? failure.message : SuperWooCart.i18n.error;
                 showCartError(message);
                 announce(message);
             })
@@ -786,6 +794,9 @@
         if (!data.product_id) {
             data.product_id = $form.find('input[name="product_id"]').val() || $form.find('[name="add-to-cart"]').val() || $button.val() || 0;
         }
+        // WooCommerce adds any request that carries `add-to-cart` on its own,
+        // before SuperWoo's handler runs, which put two units in the cart.
+        delete data['add-to-cart'];
 
         quantity = parseInt($quantity.length ? $quantity.val() : (data.quantity || 1), 10) || 1;
         data.quantity = Math.max(1, quantity);
@@ -2223,6 +2234,20 @@
             syncCrossSellNavigation();
         }, 20);
     });
+
+    // Another tab, an embedded checkout sheet or an expired session can change
+    // the cart while this page shows the drawer. Re-read it when the customer
+    // comes back so quantity edits never target lines that no longer exist.
+    var lastReturnRefresh = 0;
+    function markDrawerStaleOnReturn() {
+        if (document.visibilityState && document.visibilityState !== 'visible') { return; }
+        if (Date.now() - lastReturnRefresh < 5000) { return; }
+        lastReturnRefresh = Date.now();
+        drawerFresh = false;
+        if (shell().hasClass('is-open') && !pendingCartWork) { refreshDrawerOnOpen(); }
+    }
+    $(document).on('visibilitychange.superwooCart', markDrawerStaleOnReturn);
+    $(window).on('focus.superwooCart', markDrawerStaleOnReturn);
 
     $(window).on('hashchange.superwooCart', function () {
         if (window.location.hash === '#superwoo-cart') {
