@@ -57,8 +57,6 @@ class SuperWoo_Plugin {
         (new SuperWoo_Meta_Tracking())->hooks();
         (new SuperWoo_Buy_Now_Cart())->hooks();
         (new SuperWoo_Session_Guard())->hooks();
-        // Temporary: traces what changes an administrator's cart (see class).
-        (new SuperWoo_Cart_Trace())->hooks();
 
         // Ordinary wp-admin screens only need SuperWoo's administration
         // modules. Loading cart, pricing, shortcode and display integrations
