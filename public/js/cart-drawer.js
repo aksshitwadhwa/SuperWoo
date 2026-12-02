@@ -246,6 +246,26 @@
         return isNaN(count) ? 0 : count;
     }
 
+    // WooCommerce applies SuperWoo's '.superwoo-cart-count' fragment before it
+    // fires wc_fragments_loaded / wc_fragments_refreshed, so the count is
+    // already on the page. Reading it avoids an uncached Store API request
+    // (~1s of server time) on every page view.
+    function cartCountFromAppliedFragments() {
+        // Prefer the drawer's own count: header trigger badges are rebuilt
+        // (reset to 0) by syncCartTriggerBadges before this runs.
+        var $sources = [
+            $('.superwoo-cart-drawer__inner .superwoo-cart-count').first(),
+            $('.superwoo-cart-count').not('.superwoo-elementor-cart-count').first()
+        ];
+        for (var i = 0; i < $sources.length; i += 1) {
+            var text = $sources[i].text();
+            if (/^\s*\d+\s*$/.test(text)) {
+                return parseInt(text, 10);
+            }
+        }
+        return null;
+    }
+
     function setCartCount(count) {
         var nextCount = parseInt(count, 10);
 
@@ -2217,9 +2237,19 @@
             return;
         }
         if (event.type === 'removed_from_cart' || event.type === 'updated_cart_totals') { drawerFresh = false; }
+        var fragmentsApplied = event.type === 'wc_fragments_loaded' || event.type === 'wc_fragments_refreshed';
         window.setTimeout(function () {
+            // Take the fresh count from the applied fragments before the
+            // badge sync, which would otherwise stamp the stale page-load
+            // count over it (and previously forced a Store API re-read).
+            var knownCount = fragmentsApplied && !drawerFresh ? cartCountFromAppliedFragments() : null;
+            if (knownCount !== null) {
+                setCartCount(knownCount);
+            }
             syncCartTriggerBadges();
-            if (!drawerFresh) { fetchCartCount(); }
+            if (!drawerFresh && knownCount === null) {
+                fetchCartCount();
+            }
             syncCrossSellNavigation();
         }, 20);
     });
