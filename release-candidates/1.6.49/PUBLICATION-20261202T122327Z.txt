@@ -1,0 +1,4 @@
+SuperWoo 1.6.49 publication (dry) 20261202T122327Z
+1. Read live feed over HTTPS
+2. Connect over FTPS and check the target name is free
+DRY RUN OK: credentials, directory, live feed (1.6.47) and package checks pass. Nothing uploaded.

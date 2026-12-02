@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.47",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.47.zip",
+  "sha256": "e1d2b8e661c7d901cfa25b099133daadcffa6f5e3f27a0b9256b50e3d3a6fe28",
+  "package_size": 349370,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Cart drawer images load only when the drawer opens, as small WebP copies."
+}
