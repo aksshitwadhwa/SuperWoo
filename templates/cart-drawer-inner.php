@@ -65,7 +65,7 @@
                      data-product-id="<?php echo esc_attr($product_id); ?>"
                      data-variation-id="<?php echo esc_attr(absint($cart_item['variation_id'] ?? 0)); ?>">
                     <div class="superwoo-cart-item__image">
-                        <?php echo $product->get_image('woocommerce_thumbnail'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        <?php echo superwoo_drawer_image_html($product, 'line'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper ?>
                     </div>
                     <div class="superwoo-cart-item__content">
                         <div class="superwoo-cart-item__name">
@@ -145,7 +145,7 @@
                     <?php foreach ($crosssell as $product) : ?>
                         <div class="superwoo-cross-sell">
                             <a href="<?php echo esc_url($product->get_permalink()); ?>" class="superwoo-cross-sell__image">
-                                <?php echo $product->get_image('woocommerce_thumbnail'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <?php echo superwoo_drawer_image_html($product, 'cross-sell'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper ?>
                             </a>
                             <a href="<?php echo esc_url($product->get_permalink()); ?>" class="superwoo-cross-sell__title"><?php echo esc_html($product->get_name()); ?></a>
                             <div class="superwoo-cross-sell__price"><?php echo wp_kses_post($product->get_price_html()); ?></div>

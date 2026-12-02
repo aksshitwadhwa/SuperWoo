@@ -490,6 +490,35 @@
         });
     }
 
+    // Drawer images are rendered with their URLs in data-superwoo-* so a
+    // closed drawer downloads nothing (it was ~1.2 MB per page view on GGM).
+    // Copy them in when the drawer opens or is about to.
+    function hydrateDrawerImages() {
+        var $root = shell();
+        if (!$root.length) {
+            return;
+        }
+        $root.find('source[data-superwoo-srcset]').each(function () {
+            this.setAttribute('srcset', this.getAttribute('data-superwoo-srcset'));
+            this.removeAttribute('data-superwoo-srcset');
+        });
+        $root.find('img[data-superwoo-src]').each(function () {
+            var srcset = this.getAttribute('data-superwoo-srcset');
+            if (srcset) {
+                this.setAttribute('srcset', srcset);
+                this.removeAttribute('data-superwoo-srcset');
+            }
+            this.setAttribute('src', this.getAttribute('data-superwoo-src'));
+            this.removeAttribute('data-superwoo-src');
+        });
+    }
+
+    function hydrateDrawerImagesIfOpen() {
+        if (shell().hasClass('is-open')) {
+            hydrateDrawerImages();
+        }
+    }
+
     function showCart() {
         var $shell = shell();
         if (!$shell.length) {
@@ -498,6 +527,7 @@
 
         lastFocus = document.activeElement;
         $shell.addClass('is-open').attr('aria-hidden', 'false');
+        hydrateDrawerImages();
         openingCartThisTask = true;
         window.setTimeout(function () { openingCartThisTask = false; }, 0);
         $('body').addClass('superwoo-cart-open');
@@ -631,6 +661,7 @@
             $drawer.find('[data-superwoo-cart-scroll]').first().scrollTop(scrollTop);
         }
 
+        hydrateDrawerImagesIfOpen();
         syncCartTriggerBadges();
         syncCrossSellNavigation();
         applyingOwnCartFragments = true;
@@ -2249,6 +2280,7 @@
         }
         if (event.type === 'removed_from_cart' || event.type === 'updated_cart_totals') { drawerFresh = false; }
         var fragmentsApplied = event.type === 'wc_fragments_loaded' || event.type === 'wc_fragments_refreshed';
+        hydrateDrawerImagesIfOpen();
         window.setTimeout(function () {
             // Take the fresh count from the applied fragments before the
             // badge sync, which would otherwise stamp the stale page-load
@@ -2278,6 +2310,10 @@
     }
     $(document).on('visibilitychange.superwooCart', markDrawerStaleOnReturn);
     $(window).on('focus.superwooCart', markDrawerStaleOnReturn);
+
+    $(document).on('pointerenter focusin touchstart', 'a[href$="#superwoo-cart"], [data-superwoo-cart-trigger], [data-superwoo-open-cart]', function () {
+        hydrateDrawerImages();
+    });
 
     $(window).on('hashchange.superwooCart', function () {
         if (window.location.hash === '#superwoo-cart') {

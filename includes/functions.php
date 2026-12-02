@@ -613,3 +613,99 @@ function superwoo_cart_primary_button_html() {
 
     return ob_get_clean();
 }
+
+/**
+ * Cart-drawer product image that costs nothing until the drawer opens.
+ *
+ * The drawer is in every page but usually closed. Its images used to load at
+ * full woocommerce_thumbnail size as original JPG/PNG (~1.2 MB per page view
+ * on GGM). This outputs a <picture> whose WebP <source> (EWWW's existing
+ * "file.jpg.webp" copies) and <img> carry their URLs in data-superwoo-*
+ * attributes; cart-drawer.js copies them in when the drawer opens.
+ *
+ * @param WC_Product $product
+ * @param string     $role 'line' (cart line, ~76px) or 'cross-sell' (~185px).
+ */
+function superwoo_drawer_image_html($product, $role = 'line') {
+    if (!$product instanceof WC_Product) {
+        return '';
+    }
+
+    $image_id = (int) $product->get_image_id();
+    if (!$image_id && $product->get_parent_id()) {
+        $parent = wc_get_product($product->get_parent_id());
+        $image_id = $parent ? (int) $parent->get_image_id() : 0;
+    }
+
+    $size = 'line' === $role ? 'woocommerce_gallery_thumbnail' : 'woocommerce_thumbnail';
+    $sizes = 'line' === $role ? '76px' : '(max-width: 480px) 40vw, 185px';
+
+    if (!$image_id || !wp_attachment_is_image($image_id)) {
+        // Placeholder images are tiny; keep WooCommerce's markup.
+        return $product->get_image($size);
+    }
+
+    $src = wp_get_attachment_image_src($image_id, $size);
+    if (!$src) {
+        return $product->get_image($size);
+    }
+    $srcset = (string) wp_get_attachment_image_srcset($image_id, $size);
+    if ('' === $srcset) {
+        $srcset = $src[0] . ' ' . (int) $src[1] . 'w';
+    }
+    $webp_srcset = superwoo_webp_srcset($srcset);
+
+    $alt = trim((string) get_post_meta($image_id, '_wp_attachment_image_alt', true));
+    if ('' === $alt) {
+        $alt = $product->get_name();
+    }
+
+    // 1x1 transparent GIF keeps the <img> valid without any request.
+    $blank = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    $skip = ' data-no-lazy="1" data-skip-lazy="1"';
+
+    $html = '<picture class="superwoo-drawer-picture">';
+    if ('' !== $webp_srcset) {
+        $html .= '<source type="image/webp" data-superwoo-srcset="' . esc_attr($webp_srcset) . '" sizes="' . esc_attr($sizes) . '">';
+    }
+    $html .= sprintf(
+        '<img src="%1$s" data-superwoo-src="%2$s" data-superwoo-srcset="%3$s" sizes="%4$s" width="%5$d" height="%6$d" alt="%7$s" class="attachment-%8$s size-%8$s superwoo-drawer-image skip-lazy no-lazyload" decoding="async"%9$s>',
+        esc_attr($blank),
+        esc_url($src[0]),
+        esc_attr($srcset),
+        esc_attr($sizes),
+        (int) $src[1],
+        (int) $src[2],
+        esc_attr($alt),
+        esc_attr($size),
+        $skip
+    );
+    $html .= '</picture>';
+
+    return $html;
+}
+
+/** Map a srcset to existing EWWW "file.ext.webp" copies; '' when none exist. */
+function superwoo_webp_srcset($srcset) {
+    $uploads = wp_get_upload_dir();
+    if (!empty($uploads['error']) || empty($uploads['baseurl']) || empty($uploads['basedir'])) {
+        return '';
+    }
+    $base_url = set_url_scheme($uploads['baseurl']);
+    $candidates = [];
+    foreach (array_filter(array_map('trim', explode(',', $srcset))) as $candidate) {
+        $parts = preg_split('/\s+/', $candidate, 2);
+        $url = $parts[0];
+        $descriptor = $parts[1] ?? '';
+        $normalized = set_url_scheme($url);
+        if (0 !== strpos($normalized, $base_url) || !preg_match('/\.(jpe?g|png)$/i', strtok($normalized, '?'))) {
+            return '';
+        }
+        $path = $uploads['basedir'] . substr(strtok($normalized, '?'), strlen($base_url));
+        if (!is_file($path . '.webp')) {
+            continue; // The browser picks among the sizes that have WebP copies.
+        }
+        $candidates[] = trim($url . '.webp ' . $descriptor);
+    }
+    return implode(', ', $candidates);
+}
