@@ -1,12 +1,12 @@
 {
   "name": "SuperWoo",
   "slug": "superwoo",
-  "version": "1.6.55",
+  "version": "1.6.57",
   "requires": "6.2",
   "requires_php": "7.4",
-  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.55.zip",
-  "sha256": "2de2c3abe1b8e10074c41416e6045e145c0a68568f77b8e7e9978e416b32f957",
-  "package_size": 351897,
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.57.zip",
+  "sha256": "3026d6156364326f61c39a36ae8b73fb284cdbcd470886d5ece3906b6997c73d",
+  "package_size": 352755,
   "homepage": "https://digtize.com/plugins/superwoo/",
-  "description": "Cart drawer images keep small original sizes where no WebP copy exists"
+  "description": "Signed-in shoppers keep their cart after an abandoned Buy Now; Buy Now no longer covers Add to cart on mobile"
 }
