@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.49",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.49.zip",
+  "sha256": "85c3e6d79a1180a4438aece7a41f89beef29f55435a6a645c25b3a83c0963886",
+  "package_size": 349664,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Hide the cart icon badge while the cart is empty"
+}

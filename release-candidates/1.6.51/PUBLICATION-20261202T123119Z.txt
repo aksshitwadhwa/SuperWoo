@@ -1,0 +1,9 @@
+SuperWoo 1.6.51 publication (publish) 20261202T123119Z
+1. Read live feed over HTTPS
+2. Connect over FTPS and check the target name is free
+3. Upload zip and manifest to temporary names
+4. Verify staged bytes over FTPS and HTTPS
+5. Activate the versioned zip and verify it publicly
+6. Swap update.json (previous feed kept as update.json.rollback-1.6.49-before-1.6.51-20261202T123119Z)
+7. Read back the active feed, rollback feed and package over HTTPS
+PUBLISHED: update.json now advertises 1.6.51 (was 1.6.49). Sites pick it up on their next update check (up to ~12h).
