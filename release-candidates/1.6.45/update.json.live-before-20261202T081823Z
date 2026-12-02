@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.43",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.43.zip",
+  "sha256": "737c67ef48652484df5eab4d93eb174b71c1ef6e28bbb6a9a2f653b185bad408",
+  "package_size": 345678,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Product page blocks: styles in the Elementor editor, design text case and colours over theme kits, wrapped pack card lines."
+}
