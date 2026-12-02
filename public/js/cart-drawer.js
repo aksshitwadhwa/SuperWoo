@@ -1016,12 +1016,15 @@
         var key = productAddKey(data);
         var request;
 
-        // The first Add to Cart click always represents one unit. Elementor,
-        // variation plugins, and restored browser form state can leave a stale
-        // value in the native quantity input; quantity changes after the add
-        // are handled exclusively by SuperWoo's inline controls.
+        // Elementor, variation plugins and restored browser form state can
+        // leave a stale value in the native quantity input, so the first add
+        // is one unit unless the shopper chose a quantity themselves (typed it
+        // or used the -/+ controls, on the page or in the mobile sticky bar).
+        // Quantity changes after the add are handled by the inline controls.
         if (isInitialAdd) {
-            data.quantity = 1;
+            data.quantity = $form.data('superwoo-qty-chosen') === true
+                ? Math.max(1, parseInt(data.quantity, 10) || 1)
+                : 1;
             key = productAddKey(data);
         }
 
@@ -1475,6 +1478,7 @@
         }
 
         $input.val(1).trigger('input').trigger('change');
+        $form.removeData('superwoo-qty-chosen');
         $form.removeClass('superwoo-product-quantity-active');
         forceInlineCartGrid($form);
     }
@@ -1558,6 +1562,7 @@
         var next = Math.max(1, parseInt(value, 10) || 1);
 
         $sticky.find('[data-superwoo-mobile-qty-input]').val(next);
+        $form.data('superwoo-qty-chosen', true);
         productQuantityInput($form).val(next).trigger('change');
     }
 
@@ -2099,6 +2104,7 @@
         if (!isNaN(max)) {
             next = Math.min(max, next);
         }
+        $control.closest('form.cart').data('superwoo-qty-chosen', true);
         $input.val(next).trigger('input').trigger('change');
 
         if ($drawerItem.length) {
@@ -2133,6 +2139,13 @@
         setStickyQuantity($(this).val());
     });
     $(document).on('change input', 'body.single-product form.cart input.qty[name="quantity"], body.single-product form.cart input[name="quantity"]', scheduleStickyBuyNowSync);
+    $(document).on('input change', 'form.cart input.qty[name="quantity"], form.cart input[name="quantity"]', function (event) {
+        // jQuery .trigger() events have no originalEvent; only real typing
+        // or the browser's number spinner counts as the shopper's choice.
+        if (event.originalEvent && event.originalEvent.isTrusted !== false) {
+            $(this).closest('form.cart').data('superwoo-qty-chosen', true);
+        }
+    });
 
     $(document.body).on('found_variation reset_data woocommerce_variation_has_changed', scheduleStickyBuyNowSync);
     // Re-evaluate inline quantity controls for the chosen variation. Without
