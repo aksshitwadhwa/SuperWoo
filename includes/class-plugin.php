@@ -56,6 +56,8 @@ class SuperWoo_Plugin {
         // does not register WooCommerce payment or order-processing hooks.
         (new SuperWoo_Meta_Tracking())->hooks();
         (new SuperWoo_Buy_Now_Cart())->hooks();
+        // Temporary: traces what changes an administrator's cart (see class).
+        (new SuperWoo_Cart_Trace())->hooks();
 
         // Ordinary wp-admin screens only need SuperWoo's administration
         // modules. Loading cart, pricing, shortcode and display integrations
