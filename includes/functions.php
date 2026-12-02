@@ -350,7 +350,7 @@ function superwoo_cart_drawer_fragments($calculate_totals = true) {
     return [
         '.superwoo-cart-drawer__inner' => superwoo_cart_drawer_inner_fragment_html($cart_drawer),
         '.superwoo-cart-offer-notices' => superwoo_cart_offer_notices_html(),
-        '.superwoo-cart-count'         => '<span class="superwoo-cart-count">' . esc_html(superwoo_cart_count()) . '</span>',
+        '.superwoo-cart-count'         => '<span class="superwoo-cart-count" data-count="' . esc_attr(superwoo_cart_count()) . '">' . esc_html(superwoo_cart_count()) . '</span>',
         '.superwoo-cart-total'         => superwoo_cart_total_html(),
         '.superwoo-cart-primary'       => superwoo_cart_primary_button_html(),
     ];

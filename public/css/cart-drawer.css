@@ -2383,3 +2383,11 @@ color-mix(in srgb, var(--superwoo-mobile-bottom-nav-active) 16%, #ffffff) !impor
 .superwoo-cart-shell .superwoo-drawer-picture {
     display: contents;
 }
+
+/* Icon badges (header cart trigger, mobile bottom nav) hide while the cart is
+   empty. The drawer title keeps its "(0)". Parent-based selectors survive
+   WooCommerce fragment replacement, which swaps in a plain count span. */
+.superwoo-elementor-cart-trigger > .superwoo-cart-count[data-count="0"],
+.superwoo-mobile-bottom-nav__icon > .superwoo-cart-count[data-count="0"] {
+    display: none !important;
+}
