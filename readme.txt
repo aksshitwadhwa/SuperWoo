@@ -4,7 +4,7 @@ Tags: woocommerce, cart drawer, product benefits, faq, bundle discounts
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.49
+Stable tag: 1.6.51
 License: GPLv2 or later
 
 SuperWoo adds WooCommerce product benefit icons, how-to content, product FAQs, shoppable videos, bundle offer rules, cart notices, and an AJAX cart drawer.
@@ -57,6 +57,9 @@ Elementor:
 5. Configure offer rules under WooCommerce > Offers.
 
 == Changelog ==
+
+= 1.6.51 =
+* Refreshed cart drawer design: count badge and icon close button in the header, a thin free-delivery bar with the amounts below it, the quantity stepper and a remove icon on one row, compact related-product cards so checkout stays on screen, and no Discount row when there is no discount.
 
 = 1.6.49 =
 * Hide the header and mobile bottom-bar cart badge while the cart is empty (the drawer title keeps "(0)").

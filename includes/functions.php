@@ -430,10 +430,12 @@ function superwoo_cart_total_html() {
             <span><?php esc_html_e('Subtotal', 'superwoo'); ?></span>
             <strong><?php echo wp_kses_post(wc_price($summary['subtotal'])); ?></strong>
         </div>
+        <?php if ($summary['discount'] > 0) : ?>
         <div class="superwoo-cart-total__row superwoo-cart-total__row--discount">
             <span><?php esc_html_e('Discount', 'superwoo'); ?></span>
             <strong><?php echo wp_kses_post(wc_price(-$summary['discount'])); ?></strong>
         </div>
+        <?php endif; ?>
         <div class="superwoo-cart-total__row">
             <span><?php esc_html_e('Shipping', 'superwoo'); ?></span>
             <strong><?php echo wp_kses_post(superwoo_cart_shipping_label($cart)); ?></strong>
