@@ -687,7 +687,12 @@ function superwoo_drawer_image_html($product, $role = 'line') {
     return $html;
 }
 
-/** Map a srcset to existing EWWW "file.ext.webp" copies; '' when none exist. */
+/**
+ * Swap each srcset candidate for its EWWW "file.ext.webp" copy where one exists,
+ * keeping the original for sizes without a copy; '' when no size has one.
+ * Dropping the gaps instead made browsers pick a far larger WebP (a 768px,
+ * 116 KB copy for a 76px slot) when EWWW had skipped the small sizes.
+ */
 function superwoo_webp_srcset($srcset) {
     $uploads = wp_get_upload_dir();
     if (!empty($uploads['error']) || empty($uploads['baseurl']) || empty($uploads['basedir'])) {
@@ -695,6 +700,7 @@ function superwoo_webp_srcset($srcset) {
     }
     $base_url = set_url_scheme($uploads['baseurl']);
     $candidates = [];
+    $has_webp = false;
     foreach (array_filter(array_map('trim', explode(',', $srcset))) as $candidate) {
         $parts = preg_split('/\s+/', $candidate, 2);
         $url = $parts[0];
@@ -704,10 +710,11 @@ function superwoo_webp_srcset($srcset) {
             return '';
         }
         $path = $uploads['basedir'] . substr(strtok($normalized, '?'), strlen($base_url));
-        if (!is_file($path . '.webp')) {
-            continue; // The browser picks among the sizes that have WebP copies.
+        if (is_file($path . '.webp')) {
+            $has_webp = true;
+            $url .= '.webp';
         }
-        $candidates[] = trim($url . '.webp ' . $descriptor);
+        $candidates[] = trim($url . ' ' . $descriptor);
     }
-    return implode(', ', $candidates);
+    return $has_webp ? implode(', ', $candidates) : '';
 }
