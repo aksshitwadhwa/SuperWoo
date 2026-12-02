@@ -8,6 +8,8 @@ defined('ABSPATH') || exit;
 class SuperWoo_Buy_Now_Cart {
     private const SESSION_KEY = 'superwoo_buy_now_saved_cart_v1';
     private const DISABLED_RECOVERY_WINDOW = 1800;
+    private const USER_BACKUP_KEY = '_superwoo_buy_now_backup';
+    private const USER_BACKUP_WINDOW = 172800; // WooCommerce's 48h session lifetime.
     private $request_snapshot = null;
     private $request_customer_id = null;
     private $gateway_request = false;
@@ -176,7 +178,7 @@ class SuperWoo_Buy_Now_Cart {
     /** A regular customer add resumes the original cart before WooCommerce changes it. */
     public function restore_before_customer_add($passed) {
         if (!$this->gateway_request && !$this->preparing_product && $passed) {
-            self::restore_pending();
+            self::restore_pending() || self::restore_from_user_backup();
         }
         return $passed;
     }
@@ -184,7 +186,7 @@ class SuperWoo_Buy_Now_Cart {
     public function restore_before_cart_fragments() {
         $action = isset($_GET['wc-ajax']) ? sanitize_key(wp_unslash($_GET['wc-ajax'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         if (in_array($action, ['get_refreshed_fragments', 'superwoo_update_cart_item', 'superwoo_remove_cart_item'], true)) {
-            self::restore_pending(false);
+            self::restore_pending(false) || self::restore_from_user_backup();
         } elseif (in_array($action, ['apply_coupon', 'remove_coupon', 'update_shipping_method'], true)) {
             // Native WooCommerce cart edits: finalize recovery first so the
             // edit lands on the real cart and is not reverted by a later
@@ -312,6 +314,7 @@ class SuperWoo_Buy_Now_Cart {
         }
         WC()->cart->calculate_totals();
         WC()->cart->set_session();
+        self::save_user_backup($saved, WC()->cart->get_cart_for_session());
         return null;
     }
 
@@ -483,7 +486,79 @@ class SuperWoo_Buy_Now_Cart {
         }
         if ($clear_snapshot) {
             WC()->session->__unset(self::SESSION_KEY);
+            self::delete_user_backup();
         }
+        return true;
+    }
+
+    /**
+     * Signed-in shoppers: keep a copy of the original cart in user meta too.
+     * Razorpay's nonce-less /1cc/v1/abandoned-cart request can make WooCommerce
+     * discard the shopper's session (and with it SESSION_KEY); their cart then
+     * came back as only the temporary Buy Now product.
+     */
+    private static function save_user_backup($saved, $buy_now_cart) {
+        $user_id = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        if ($user_id < 1 || !is_array($saved) || !isset($saved['cart']) || !is_array($buy_now_cart)) {
+            return false;
+        }
+        $saved['buy_now_lines'] = self::cart_lines($buy_now_cart);
+        $saved['backup_at'] = time();
+        return (bool) update_user_meta($user_id, self::USER_BACKUP_KEY, $saved);
+    }
+
+    private static function delete_user_backup() {
+        $user_id = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        if ($user_id > 0) {
+            delete_user_meta($user_id, self::USER_BACKUP_KEY);
+        }
+    }
+
+    /** Product/variation/quantity lines, order-independent, for comparing carts. */
+    private static function cart_lines($cart) {
+        $lines = [];
+        foreach ((array) $cart as $item) {
+            if (is_array($item)) {
+                $lines[] = absint($item['product_id'] ?? 0) . ':' . absint($item['variation_id'] ?? 0) . ':' . absint($item['quantity'] ?? 0);
+            }
+        }
+        sort($lines);
+        return $lines;
+    }
+
+    /**
+     * Restore a signed-in shopper's original cart from the user-meta backup when
+     * their cart is still exactly the temporary Buy Now product. Any other cart
+     * means they moved on, so the backup is discarded instead.
+     */
+    public static function restore_from_user_backup($allow_empty_cart = false) {
+        $user_id = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        if ($user_id < 1 || !function_exists('WC') || !WC()->session || !WC()->cart) {
+            return false;
+        }
+        $backup = get_user_meta($user_id, self::USER_BACKUP_KEY, true);
+        if (!is_array($backup) || !isset($backup['cart'], $backup['buy_now_lines']) || !is_array($backup['cart'])) {
+            return false;
+        }
+        $age = time() - absint($backup['backup_at'] ?? 0);
+        $current = self::cart_lines(WC()->cart->get_cart_for_session());
+        $is_buy_now_cart = $current === $backup['buy_now_lines'] || ($allow_empty_cart && !$current);
+        if ($age < 0 || $age > self::USER_BACKUP_WINDOW || !$is_buy_now_cart) {
+            delete_user_meta($user_id, self::USER_BACKUP_KEY);
+            return false;
+        }
+        WC()->cart->empty_cart(false);
+        foreach (['cart', 'applied_coupons', 'chosen_shipping_methods', 'shipping_method_counts', 'previous_shipping_methods'] as $key) {
+            WC()->session->set($key, $backup[$key] ?? null);
+        }
+        WC()->session->__unset(self::SESSION_KEY);
+        WC()->cart->get_cart_from_session();
+        WC()->cart->calculate_totals();
+        WC()->cart->set_session();
+        if (isset(WC()->cart->session) && method_exists(WC()->cart->session, 'persistent_cart_update')) {
+            WC()->cart->session->persistent_cart_update();
+        }
+        delete_user_meta($user_id, self::USER_BACKUP_KEY);
         return true;
     }
 
@@ -531,7 +606,7 @@ class SuperWoo_Buy_Now_Cart {
             // the paid cart.
             return;
         }
-        self::restore_pending();
+        self::restore_pending() || self::restore_from_user_backup();
     }
 
     public function restore_after_order_received() {
@@ -541,6 +616,8 @@ class SuperWoo_Buy_Now_Cart {
         if (!function_exists('is_order_received_page') || !is_order_received_page()) {
             return;
         }
-        self::restore_pending();
+        // WooCommerce has just emptied the paid cart, so an empty cart also
+        // counts as "still the Buy Now cart" here.
+        self::restore_pending() || self::restore_from_user_backup(true);
     }
 }
