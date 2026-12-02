@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SuperWoo
  * Description: WooCommerce product benefits, how-to content, FAQs, modern reviews, shoppable videos, offers, and AJAX cart drawer.
- * Version: 1.6.63
+ * Version: 1.6.65
  * Author: Aksshit Wadhwa
  * Author URI: https://digtize.com/
  * License: GPLv2 or later
@@ -57,7 +57,7 @@ register_shutdown_function(static function () {
     }
 });
 
-define('SUPERWOO_VERSION', '1.6.63');
+define('SUPERWOO_VERSION', '1.6.65');
 define('SUPERWOO_FILE', __FILE__);
 define('SUPERWOO_PATH', plugin_dir_path(__FILE__));
 define('SUPERWOO_URL', plugin_dir_url(__FILE__));
@@ -76,6 +76,7 @@ require_once SUPERWOO_PATH . 'includes/class-shortcodes.php';
 require_once SUPERWOO_PATH . 'includes/class-bundle-offers.php';
 require_once SUPERWOO_PATH . 'includes/class-cart-drawer.php';
 require_once SUPERWOO_PATH . 'includes/class-buy-now-cart.php';
+require_once SUPERWOO_PATH . 'includes/class-session-guard.php';
 require_once SUPERWOO_PATH . 'includes/class-cart-trace.php';
 require_once SUPERWOO_PATH . 'includes/class-magic-checkout-guard.php';
 require_once SUPERWOO_PATH . 'includes/class-product-content.php';
