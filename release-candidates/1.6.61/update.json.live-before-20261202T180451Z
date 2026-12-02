@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.59",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.59.zip",
+  "sha256": "f94ab035fd16d65e43ddba26bb483d409e4cec65423688f486b88b1a9cab4829",
+  "package_size": 353539,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Signed-in shoppers get their cart back after closing a Buy Now checkout"
+}
