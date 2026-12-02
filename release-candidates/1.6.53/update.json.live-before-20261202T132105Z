@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.51",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.51.zip",
+  "sha256": "a8f42c0687e1c3091735f31ac76745b940d49eefe8751616413eb4ca42abee56",
+  "package_size": 351422,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Refreshed cart drawer design: cleaner header, thin delivery bar, compact cart lines and related products"
+}
