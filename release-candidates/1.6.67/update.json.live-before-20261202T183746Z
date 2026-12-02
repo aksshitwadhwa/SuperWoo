@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.65",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.65.zip",
+  "sha256": "1afe7c3fc78803440940910ffa1ddeb6d4e93277bcd26a118703b3ca7379ed1a",
+  "package_size": 358226,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Carts no longer overwritten by background jobs; product-page quantity respected"
+}

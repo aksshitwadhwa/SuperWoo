@@ -1,0 +1,5 @@
+SuperWoo 1.6.67 publication (publish) 20261202T183750Z
+1. Read live feed over HTTPS
+2. Connect over FTPS and check the target name is free
+3. Upload zip and manifest to temporary names
+FAILED: zip upload failed
