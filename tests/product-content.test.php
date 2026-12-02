@@ -27,6 +27,20 @@ function absint($v) { return abs((int) $v); }
 function get_the_ID() { return 7; }
 function wc_get_product($id) { return new WC_Product($id); }
 function get_post_meta($id, $key, $single = false) { global $meta; return $meta[$id][$key] ?? ''; }
+define('SUPERWOO_PATH', dirname(__DIR__) . '/');
+define('SUPERWOO_URL', 'https://example.test/wp-content/plugins/SuperWoo/');
+define('SUPERWOO_VERSION', 'test');
+$enqueued = [];
+function wp_style_is($h, $l = 'enqueued') { global $enqueued; return isset($enqueued[$h]); }
+function wp_enqueue_style($h, ...$a) { global $enqueued; $enqueued[$h] = true; }
+function wp_enqueue_script($h, ...$a) { global $enqueued; $enqueued['js:' . $h] = true; }
+function wp_localize_script(...$a) {}
+function get_woocommerce_currency_symbol() { return '₹'; }
+function wc_get_price_decimals() { return 0; }
+function wc_get_price_thousand_separator() { return ','; }
+function wc_get_price_decimal_separator() { return '.'; }
+function get_option($k, $d = false) { return $d; }
+function html_entity_decode_stub($s) { return $s; }
 function check($c, $m) { if (!$c) { fwrite(STDERR, "FAIL: $m\n"); exit(1); } }
 
 require_once dirname(__DIR__) . '/includes/class-product-content.php';
@@ -74,4 +88,5 @@ check('' === $o->shortcode_description([]), 'description must hide once structur
 $meta[7]['_superwoo_pdp'] = [];
 check(strpos($o->shortcode_description([]), 'Long description') !== false, 'description fallback missing for unfilled products');
 
+check(isset($enqueued["superwoo-product-content"]) && isset($enqueued["js:superwoo-product-content"]), "blocks must load their own assets (Elementor editor/preview)");
 echo "PASS: product content parsing, save %, empty-state hiding, escaping and description fallback\n";

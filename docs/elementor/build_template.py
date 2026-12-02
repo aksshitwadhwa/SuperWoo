@@ -37,6 +37,10 @@ def shortcode(code, css_class="", margin=None):
 
 def container(children, inner=False, **s):
     settings = {"content_width": "full" if inner else "boxed", "flex_direction": "column"}
+    if inner:
+        # Elementor gives inner containers 10px padding by default; the design
+        # aligns every column to the section edge.
+        settings["padding"] = box(0, 0, 0, 0)
     settings.update(s)
     return {"id": uid(), "elType": "container", "settings": settings, "elements": children, "isInner": inner}
 
@@ -132,8 +136,10 @@ hero = section([gallery, summary], top=20, top_mobile=8,
                flex_gap=gap(56), flex_gap_tablet=gap(32), flex_gap_mobile=gap(20))
 
 benefits = section([shortcode("[superwoo_pdp_benefits]")], top=96, top_mobile=40)
-ingredients = section([shortcode("[superwoo_pdp_ingredients]")])
-description = section([shortcode("[superwoo_pdp_description]")], top=64, top_mobile=32)
+# The description only shows for products without benefits/ingredients, so it
+# shares this section instead of leaving an empty gap of its own.
+ingredients = section([shortcode("[superwoo_pdp_ingredients]"), shortcode("[superwoo_pdp_description]")],
+                      flex_gap=gap(0))
 
 info = section([
     container([shortcode("[superwoo_pdp_howto]")], inner=True, width={"unit": "%", "size": 42, "sizes": []}, width_mobile={"unit": "%", "size": 100, "sizes": []}),
@@ -147,7 +153,7 @@ related["settings"]["margin_mobile"] = box(40, 0, 40, 0)
 sticky = container([shortcode("[superwoo_pdp_sticky]")], content_width="full", padding=box(0, 0, 0, 0))
 
 template = {
-    "content": [breadcrumb, hero, benefits, ingredients, description, info, reviews, related, sticky],
+    "content": [breadcrumb, hero, benefits, ingredients, info, reviews, related, sticky],
     "page_settings": {"preview_id": "8912"},
     "version": "0.4",
     "title": "Single Product – GGM redesign",
