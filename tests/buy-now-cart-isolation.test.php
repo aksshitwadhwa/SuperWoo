@@ -60,6 +60,14 @@ class Buy_Now_Request {
     public function get_route() { return '/1cc/v1/order/create'; }
 }
 function WC() { return $GLOBALS['buy_now_wc']; }
+// Signed-in shopper: WooCommerce keeps the persistent cart in user meta.
+// (WC_Cart::$session is protected in WooCommerce, so the restore must write it.)
+function get_current_user_id() { return 7; }
+function get_current_blog_id() { return 1; }
+function update_user_meta($u, $k, $v) { $GLOBALS['buy_now_meta'][$u][$k] = $v; return true; }
+function get_user_meta($u, $k, $single = false) { return $GLOBALS['buy_now_meta'][$u][$k] ?? ''; }
+function delete_user_meta($u, $k) { unset($GLOBALS['buy_now_meta'][$u][$k]); return true; }
+function persistent_cart_items() { return $GLOBALS['buy_now_meta'][7]['_woocommerce_persistent_cart_1']['cart'] ?? null; }
 function superwoo_get_settings() { return $GLOBALS['buy_now_settings'] ?? []; }
 function wc_load_cart() {
     if (null === WC()->cart) {
@@ -125,7 +133,7 @@ $response = (object) ['order_id' => 123];
 check($response === $module->restore_after_razorpay_request($response, [], $request), 'gateway response changed');
 check(count($cart->items) === 2 && isset($cart->items['old-a'], $cart->items['old-b']), 'order creation left the temporary Buy Now product in the normal cart');
 check(count($session->get('cart')) === 2, 'original cart was not saved after gateway order creation');
-check(count($cart->session->persistent) === 2, 'logged-in persistent cart was not restored');
+check(count(persistent_cart_items() ?? []) === 2, 'logged-in persistent cart was not restored');
 check(is_array($session->get('superwoo_buy_now_saved_cart_v1')), 'snapshot disappeared before later gateway callbacks');
 check($session->get('chosen_shipping_methods') === ['flat_rate:7'], 'selected shipping method was not restored after order creation');
 check($session->get('shipping_method_counts') === [1], 'shipping package count state was not restored after order creation');
@@ -197,7 +205,7 @@ check(null === $module->prepare_razorpay_order(null, $request, '/1cc/v1/order/cr
 check(count($cart->items) === 1, 'gateway draft did not contain the selected product');
 $module->restore_after_razorpay_request($response, [], $request);
 check($cart->items === [] && $session->get('cart') === [], 'Buy Now product remained in previously empty cart');
-check($cart->session->persistent === [], 'empty persistent cart was not restored');
+check(persistent_cart_items() === [], 'empty persistent cart was not restored');
 check(SuperWoo_Buy_Now_Cart::restore_pending(), 'empty original cart snapshot could not be finalized');
 
 $session->drop_snapshot_writes = true;

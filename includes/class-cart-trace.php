@@ -22,11 +22,18 @@ class SuperWoo_Cart_Trace {
     public function hooks() {
         self::$browser_session_id = self::browser_session_id();
         add_action('woocommerce_cart_loaded_from_session', [$this, 'cart_loaded'], 999);
+        add_action('woocommerce_cart_item_removed', [$this, 'item_removed'], 1, 2);
+        add_action('woocommerce_set_cart_cookies', [$this, 'cart_cookies'], 1);
+        // Cart state as the request finishes, before and after WooCommerce
+        // saves the session (shutdown 20), then one summary at the very end.
+        add_action('shutdown', [$this, 'mark_first'], -1000);
+        add_action('shutdown', [$this, 'mark_before_save'], 19);
+        add_action('shutdown', [$this, 'mark_after_save'], 21);
         add_action('woocommerce_cart_emptied', [$this, 'cart_emptied'], 1);
         add_action('added_user_meta', [$this, 'user_meta_changed'], 10, 4);
         add_action('updated_user_meta', [$this, 'user_meta_changed'], 10, 4);
         add_action('deleted_user_meta', [$this, 'user_meta_deleted'], 10, 4);
-        add_action('shutdown', [$this, 'summarize'], 1);
+        add_action('shutdown', [$this, 'summarize'], PHP_INT_MAX);
     }
 
     /** Customer id from the WooCommerce session cookie as the browser sent it. */
@@ -80,8 +87,52 @@ class SuperWoo_Cart_Trace {
     }
 
     public function cart_loaded($cart) {
-        if (self::applies() && null === self::$loaded_lines && is_object($cart) && method_exists($cart, 'get_cart_for_session')) {
-            self::$loaded_lines = self::lines($cart->get_cart_for_session());
+        if (!self::applies() || !is_object($cart) || !method_exists($cart, 'get_cart_for_session')) {
+            return;
+        }
+        $lines = self::lines($cart->get_cart_for_session());
+        if (null === self::$loaded_lines) {
+            self::$loaded_lines = $lines;
+        } else {
+            // A second load in one request replaces whatever this request did.
+            self::$events[] = 'cart reloaded = [' . $lines . ']: ' . self::stack();
+        }
+    }
+
+    public function item_removed($key, $cart) {
+        if (self::applies()) {
+            self::$events[] = 'item removed: ' . self::stack();
+        }
+    }
+
+    public function cart_cookies($set) {
+        if (self::applies()) {
+            self::$events[] = 'cart cookies ' . ($set ? 'set' : 'cleared');
+        }
+    }
+
+    private static $marks = [];
+
+    private static function mark($label) {
+        if (!self::applies()) {
+            return;
+        }
+        $wc = function_exists('WC') ? WC() : null;
+        $cart = ($wc && $wc->cart) ? self::lines($wc->cart->get_cart_for_session()) : '-';
+        $session = ($wc && $wc->session) ? self::lines((array) $wc->session->get('cart')) : '-';
+        self::$marks[] = $label . ': cart=[' . $cart . '] session=[' . $session . ']';
+    }
+
+    public function mark_first() { self::mark('shutdown start'); }
+    public function mark_before_save() { self::mark('before session save'); }
+
+    public function mark_after_save() {
+        self::mark('after session save');
+        $wc = function_exists('WC') ? WC() : null;
+        if (self::applies() && $wc && $wc->session && is_callable([$wc->session, 'get_session']) && is_callable([$wc->session, 'get_customer_id'])) {
+            $row = $wc->session->get_session($wc->session->get_customer_id(), false);
+            $row_cart = is_array($row) && isset($row['cart']) ? (is_string($row['cart']) ? maybe_unserialize($row['cart']) : $row['cart']) : null;
+            self::$marks[] = 'stored session row: ' . (is_array($row) ? 'cart=[' . self::lines((array) $row_cart) . ']' : 'none');
         }
     }
 
@@ -134,6 +185,7 @@ class SuperWoo_Cart_Trace {
             'buy_now_snapshot' => ($wc && $wc->session) ? (is_array($wc->session->get('superwoo_buy_now_saved_cart_v1')) ? 'yes' : 'no') : '',
             'persistent_cart' => is_array($persistent) ? self::lines($persistent['cart'] ?? []) : 'none',
             'events' => self::$events,
+            'marks' => self::$marks,
             'agent' => isset($_SERVER['HTTP_USER_AGENT']) ? substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), 0, 60) : '',
         ]);
     }

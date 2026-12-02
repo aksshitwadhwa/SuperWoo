@@ -6,6 +6,7 @@ function get_current_user_id() { global $user; return $user; }
 function update_user_meta($u, $k, $v) { global $meta; $meta[$u][$k] = $v; return true; }
 function get_user_meta($u, $k, $single) { global $meta; return $meta[$u][$k] ?? ''; }
 function delete_user_meta($u, $k) { global $meta; unset($meta[$u][$k]); return true; }
+function get_current_blog_id() { return 1; }
 function absint($v) { return abs((int) $v); }
 function add_filter() {} function add_action() {}
 function check($c, $m) { if (!$c) { fwrite(STDERR, "FAIL: $m\n"); exit(1); } }
@@ -28,7 +29,7 @@ $meta[7]['_superwoo_buy_now_backup'] = $backup;
 check(SuperWoo_Buy_Now_Cart::restore_from_user_backup() === true, 'backup must restore when the cart is only the Buy Now product');
 check($W->cart->items === $honey, 'original cart must be restored');
 check($W->session->get('applied_coupons') === ['SAVE10'], 'coupons must be restored');
-check($W->cart->session->persisted === $honey, 'persistent cart must be rewritten to the original cart');
+check(($meta[7]['_woocommerce_persistent_cart_1']['cart'] ?? null) === $honey, 'persistent cart must be rewritten to the original cart');
 check(!isset($meta[7]['_superwoo_buy_now_backup']), 'backup must be removed after restoring');
 
 // The shopper changed their cart since: discard the backup, keep their cart.

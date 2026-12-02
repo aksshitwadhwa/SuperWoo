@@ -437,9 +437,7 @@ class SuperWoo_Buy_Now_Cart {
         WC()->cart->get_cart_from_session();
         WC()->cart->calculate_totals();
         WC()->cart->set_session();
-        if (isset(WC()->cart->session) && method_exists(WC()->cart->session, 'persistent_cart_update')) {
-            WC()->cart->session->persistent_cart_update();
-        }
+        self::sync_persistent_cart();
         return true;
     }
 
@@ -481,9 +479,7 @@ class SuperWoo_Buy_Now_Cart {
         // Razorpay calls empty_cart() with its default argument in some later
         // callbacks. That deletes a logged-in shopper's persistent cart, so
         // restore it from the same original snapshot as the session cart.
-        if (isset(WC()->cart->session) && method_exists(WC()->cart->session, 'persistent_cart_update')) {
-            WC()->cart->session->persistent_cart_update();
-        }
+        self::sync_persistent_cart();
         if ($clear_snapshot) {
             WC()->session->__unset(self::SESSION_KEY);
             self::delete_user_backup();
@@ -512,6 +508,29 @@ class SuperWoo_Buy_Now_Cart {
         if ($user_id > 0) {
             delete_user_meta($user_id, self::USER_BACKUP_KEY);
         }
+    }
+
+    /**
+     * Write the restored cart to a signed-in shopper's persistent cart.
+     *
+     * Razorpay's create-cart empties the cart and adds the Buy Now product,
+     * and WooCommerce mirrors that into the persistent cart user meta. The
+     * restore used to call WC()->cart->session->persistent_cart_update(), but
+     * WC_Cart::$session is protected, so isset() was always false and the
+     * persistent cart kept the Buy Now product. Whenever a later request found
+     * no cart in the session it loaded that persistent cart and the shopper's
+     * cart turned into the abandoned Buy Now product minutes later.
+     */
+    private static function sync_persistent_cart() {
+        $user_id = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        if ($user_id < 1 || !function_exists('update_user_meta') || !WC()->cart) {
+            return;
+        }
+        if (function_exists('apply_filters') && !apply_filters('woocommerce_persistent_cart_enabled', true)) {
+            return;
+        }
+        $blog_id = function_exists('get_current_blog_id') ? (int) get_current_blog_id() : 1;
+        update_user_meta($user_id, '_woocommerce_persistent_cart_' . $blog_id, ['cart' => WC()->cart->get_cart_for_session()]);
     }
 
     /** Product/variation/quantity lines, order-independent, for comparing carts. */
@@ -555,9 +574,7 @@ class SuperWoo_Buy_Now_Cart {
         WC()->cart->get_cart_from_session();
         WC()->cart->calculate_totals();
         WC()->cart->set_session();
-        if (isset(WC()->cart->session) && method_exists(WC()->cart->session, 'persistent_cart_update')) {
-            WC()->cart->session->persistent_cart_update();
-        }
+        self::sync_persistent_cart();
         delete_user_meta($user_id, self::USER_BACKUP_KEY);
         return true;
     }
