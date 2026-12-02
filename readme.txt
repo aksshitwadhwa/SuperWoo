@@ -4,7 +4,7 @@ Tags: woocommerce, cart drawer, product benefits, faq, bundle discounts
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.41
+Stable tag: 1.6.43
 License: GPLv2 or later
 
 SuperWoo adds WooCommerce product benefit icons, how-to content, product FAQs, shoppable videos, bundle offer rules, cart notices, and an AJAX cart drawer.
@@ -57,6 +57,10 @@ Elementor:
 5. Configure offer rules under WooCommerce > Offers.
 
 == Changelog ==
+
+= 1.6.43 =
+* Product page blocks load their styles in the Elementor editor and preview, and keep the design's text case, heading sizes and button colours over theme kit styles.
+* Pack card lines wrap in narrow columns; tidier "Add to cart · ₹total"; hide the duplicate variation label inside the redesigned buy box.
 
 = 1.6.41 =
 * Add per-product content blocks for the Elementor product template: heading, price row, benefits, ingredients, how to use, dropdowns, reviews, related products and a mobile buy bar.
