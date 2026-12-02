@@ -52,7 +52,14 @@ check(false !== strpos($line, 'data-no-lazy="1"'), 'lazy-load plugins must not r
 check(false !== strpos($line, 'alt="Raw Honey"'), 'alt text must fall back to the product name');
 
 $cross = superwoo_drawer_image_html(new WC_Product(7), 'cross-sell');
-check(false !== strpos($cross, 'data-superwoo-srcset="' . UP . '/2026/09/photo-300x300.jpg.webp 300w, ' . UP . '/2026/09/photo-100x100.jpg.webp 100w"'), 'WebP source must keep only sizes that have WebP copies');
+check(false !== strpos($cross, '<source type="image/webp" data-superwoo-srcset="' . UP . '/2026/09/photo-600x600.jpg 600w, ' . UP . '/2026/09/photo-300x300.jpg.webp 300w, ' . UP . '/2026/09/photo-100x100.jpg.webp 100w"'), 'WebP source must use WebP where a copy exists and keep the original size where it does not, so no size is skipped');
+
+// No WebP copy for any size: no <source>, the img srcset alone is used.
+unlink("$uploads_dir/2026/09/photo-100x100.jpg.webp");
+unlink("$uploads_dir/2026/09/photo-300x300.jpg.webp");
+$none = superwoo_drawer_image_html(new WC_Product(7), 'cross-sell');
+check(false === strpos($none, '<source'), 'images without any WebP copy must not get a WebP source');
+check(false !== strpos($none, 'data-superwoo-srcset="' . UP . '/2026/09/photo-600x600.jpg 600w'), 'images without WebP keep their normal srcset');
 check(false !== strpos($cross, 'sizes="(max-width: 480px) 40vw, 185px"'), 'cross-sell sizes must match its ~185px slot');
 
 $placeholder = superwoo_drawer_image_html(new WC_Product(0), 'line');
