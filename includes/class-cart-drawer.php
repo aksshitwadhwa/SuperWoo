@@ -16,6 +16,7 @@ class SuperWoo_Cart_Drawer {
         add_action('wp_footer', [$this, 'render']);
         add_filter('body_class', [$this, 'body_classes']);
         add_filter('woocommerce_add_to_cart_fragments', [$this, 'fragments']);
+        add_filter('woocommerce_cart_fragment_name', [$this, 'versioned_fragment_name']);
         add_action('wp_ajax_superwoo_update_cart_item', [$this, 'ajax_update_cart_item']);
         add_action('wp_ajax_nopriv_superwoo_update_cart_item', [$this, 'ajax_update_cart_item']);
         add_action('wp_ajax_superwoo_refresh_cart_nonce', [$this, 'ajax_refresh_cart_nonce']);
@@ -162,6 +163,16 @@ class SuperWoo_Cart_Drawer {
         }
 
         return !$page_id || !in_array((int) $page_id, $hidden_pages, true);
+    }
+
+    /**
+     * WooCommerce keeps the drawer HTML in sessionStorage and reuses it until the
+     * cart changes, so shoppers with a cart kept the previous release's markup
+     * after an update. Keying the stored copy by SuperWoo version makes
+     * cart-fragments.js find no saved copy after an update and fetch fresh HTML.
+     */
+    public function versioned_fragment_name($name) {
+        return (string) $name . '_superwoo_' . preg_replace('/[^0-9A-Za-z.]/', '', (string) SUPERWOO_VERSION);
     }
 
     public function fragments($fragments) {
