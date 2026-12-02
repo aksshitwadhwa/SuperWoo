@@ -3,7 +3,7 @@
     <div class="superwoo-cart-title">
         <span class="superwoo-cart-title__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M2 3h2l2.2 12.2A2.2 2.2 0 0 0 8.4 17h9.8a2.2 2.2 0 0 0 2.1-1.6L22 8H6M9 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm8 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></span>
         <strong><?php esc_html_e('Your Cart', 'superwoo'); ?></strong>
-        <span class="superwoo-cart-count"><?php echo esc_html(superwoo_cart_count()); ?></span>
+        <span class="superwoo-cart-count" data-count="<?php echo esc_attr(superwoo_cart_count()); ?>"><?php echo esc_html(superwoo_cart_count()); ?></span>
     </div>
     <button type="button" class="superwoo-cart-close" data-superwoo-close-cart aria-label="<?php esc_attr_e('Close cart', 'superwoo'); ?>">×</button>
 </div>

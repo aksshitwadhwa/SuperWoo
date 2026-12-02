@@ -38,7 +38,7 @@
                 <button type="button" class="<?php echo esc_attr($item_classes); ?>" data-superwoo-open-cart <?php echo !empty($item['active']) ? 'aria-current="page"' : ''; ?>>
                     <span class="superwoo-mobile-bottom-nav__icon">
                         <?php echo $drawer->mobile_nav_icon($item['key']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                        <span class="superwoo-cart-count superwoo-mobile-bottom-nav__count"><?php echo esc_html(superwoo_cart_count()); ?></span>
+                        <span class="superwoo-cart-count superwoo-mobile-bottom-nav__count" data-count="<?php echo esc_attr(superwoo_cart_count()); ?>"><?php echo esc_html(superwoo_cart_count()); ?></span>
                     </span>
                     <span class="superwoo-mobile-bottom-nav__label"><?php echo esc_html($item['label']); ?></span>
                 </button>

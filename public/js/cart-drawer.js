@@ -276,7 +276,8 @@
         if (window.SuperWooCart) {
             SuperWooCart.cartCount = nextCount;
         }
-        $('.superwoo-cart-count').text(nextCount);
+        // data-count lets icon badges hide themselves when the cart is empty.
+        $('.superwoo-cart-count').text(nextCount).attr('data-count', nextCount);
     }
 
     function cartTriggerLinks() {
@@ -315,7 +316,7 @@
             $trigger.children('.superwoo-cart-count:not(.superwoo-elementor-cart-count)').remove();
 
             if (!$trigger.children('.superwoo-elementor-cart-count').length) {
-                $trigger.append('<span class="superwoo-cart-count superwoo-elementor-cart-count" aria-label="' + label + '">0</span>');
+                $trigger.append('<span class="superwoo-cart-count superwoo-elementor-cart-count" data-count="0" aria-label="' + label + '">0</span>');
             }
         });
 
