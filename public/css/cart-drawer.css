@@ -2293,6 +2293,15 @@ color-mix(in srgb, var(--superwoo-mobile-bottom-nav-active) 16%, #ffffff) !impor
         width: 100% !important;
     }
 
+    /* Razorpay's product-page Buy Now button (#btn-1cc-pdp) shares the
+       add-to-cart class, so the rule above put it in the same grid cell as
+       Add to cart. Until the delayed product script tags it, a first tap on
+       "Add to cart" hit Buy Now instead. Give it its own row. */
+    body.single-product form.cart:not(.grouped_form) #btn-1cc-pdp:not(.superwoo-inline-buy-now):not(.superwoo-native-buy-now-mobile) {
+        grid-column: 1 !important;
+        grid-row: 2 !important;
+    }
+
     body.single-product.superwoo-mobile-cart-enabled form.cart:not(.grouped_form) .quantity + button[name="add-to-cart"],
     body.single-product.superwoo-mobile-cart-enabled form.cart:not(.grouped_form) .quantity + .single_add_to_cart_button,
     body.single-product.superwoo-has-mobile-buy-now form.cart:not(.grouped_form) .quantity + button[name="add-to-cart"],
