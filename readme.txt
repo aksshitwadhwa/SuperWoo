@@ -4,7 +4,7 @@ Tags: woocommerce, cart drawer, product benefits, faq, bundle discounts
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.59
+Stable tag: 1.6.61
 License: GPLv2 or later
 
 SuperWoo adds WooCommerce product benefit icons, how-to content, product FAQs, shoppable videos, bundle offer rules, cart notices, and an AJAX cart drawer.
@@ -57,6 +57,9 @@ Elementor:
 5. Configure offer rules under WooCommerce > Offers.
 
 == Changelog ==
+
+= 1.6.61 =
+* Temporary diagnostic: logs how a store administrator's own cart changes (product ids and quantities only) to trace a signed-in cart reverting after Buy Now. Shoppers' requests are not logged.
 
 = 1.6.59 =
 * Signed-in shoppers get their original cart back after closing a Razorpay Buy Now checkout, even when their WooCommerce session was discarded. SuperWoo keeps a backup in their account and restores it while the cart is still only the Buy Now product.
