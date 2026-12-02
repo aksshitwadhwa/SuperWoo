@@ -39,6 +39,31 @@ class SuperWoo_Cart_Drawer {
         add_action('wp_ajax_nopriv_superwoo_add_cross_sell', [$this, 'ajax_add_cross_sell']);
         add_action('wp_ajax_superwoo_add_product_to_cart', [$this, 'ajax_add_product_to_cart']);
         add_action('wp_ajax_nopriv_superwoo_add_product_to_cart', [$this, 'ajax_add_product_to_cart']);
+        // WooCommerce's form handler (wp_loaded, priority 20) adds any request
+        // carrying `add-to-cart`, including SuperWoo's own AJAX adds. Strip the
+        // field first so a product is added once, by SuperWoo only.
+        add_action('wp_loaded', [__CLASS__, 'neutralize_native_add_for_superwoo_ajax'], 1);
+    }
+
+    /** AJAX actions that add products themselves and must not also trigger WC_Form_Handler. */
+    const SELF_ADDING_ACTIONS = ['superwoo_add_product_to_cart', 'superwoo_add_cross_sell'];
+
+    public static function neutralize_native_add_for_superwoo_ajax() {
+        $action = '';
+        if (isset($_GET['wc-ajax']) && is_scalar($_GET['wc-ajax'])) {
+            $action = sanitize_key(wp_unslash($_GET['wc-ajax']));
+        } elseif (wp_doing_ajax() && isset($_REQUEST['action']) && is_scalar($_REQUEST['action'])) {
+            $action = sanitize_key(wp_unslash($_REQUEST['action']));
+        }
+        if (!in_array($action, self::SELF_ADDING_ACTIONS, true) || !isset($_REQUEST['add-to-cart'])) {
+            return;
+        }
+
+        $native_id = is_scalar($_REQUEST['add-to-cart']) ? absint(wp_unslash($_REQUEST['add-to-cart'])) : 0;
+        if ($native_id && empty($_POST['product_id'])) {
+            $_POST['product_id'] = (string) $native_id;
+        }
+        unset($_REQUEST['add-to-cart'], $_POST['add-to-cart'], $_GET['add-to-cart']);
     }
 
     public function enqueue_assets() {
@@ -168,9 +193,12 @@ class SuperWoo_Cart_Drawer {
         $quantity = isset($_POST['quantity']) ? max(1, absint($_POST['quantity'])) : 1;
 
         $cart_item = $cart_item_key ? $this->get_cart_item($cart_item_key) : null;
-        if (!$cart_item || !empty($cart_item['superwoo_free_gift'])) {
+        if (!$cart_item) {
             superwoo_log('Cart drawer quantity update rejected: invalid cart item', [], 'warning');
-            wp_send_json_error(['message' => __('Invalid cart item.', 'superwoo')], 400);
+            $this->send_stale_cart_error();
+        }
+        if (!empty($cart_item['superwoo_free_gift'])) {
+            wp_send_json_error(['message' => __('Free gift quantities cannot be changed.', 'superwoo')], 400);
         }
 
         $product = $cart_item['data'] ?? null;
@@ -211,6 +239,23 @@ class SuperWoo_Cart_Drawer {
         $this->send_fragments($previous_offer_state, $this->get_customer_cart_quantities(), null, [$cart_item_key => $quantity], $cart_item_key);
     }
 
+    /**
+     * The drawer showed a line the session cart no longer has (changed in
+     * another tab, by an external checkout, or after the session expired).
+     * Return the current cart so the browser can redraw instead of leaving the
+     * customer stuck on a stale list that rejects every edit.
+     */
+    private function send_stale_cart_error() {
+        // The cart is untouched; render it from the loaded session totals.
+        wp_send_json_error([
+            'code'      => 'superwoo_cart_changed',
+            'message'   => __('Your cart was updated, so we refreshed it. Please try again.', 'superwoo'),
+            'fragments' => ['.superwoo-cart-drawer__inner' => superwoo_cart_drawer_inner_fragment_html($this, false)],
+            'preserveCrossSells' => true,
+            'count'     => superwoo_cart_count(),
+        ], 409);
+    }
+
     /** A cached product page may carry an expired guest cart nonce. */
     public function ajax_refresh_cart_nonce() {
         nocache_headers();
@@ -224,7 +269,7 @@ class SuperWoo_Cart_Drawer {
 
         if (!$cart_item_key || !$this->get_cart_item($cart_item_key)) {
             superwoo_log('Cart drawer removal rejected: invalid cart item', [], 'warning');
-            wp_send_json_error(['message' => __('Invalid cart item.', 'superwoo')], 400);
+            $this->send_stale_cart_error();
         }
 
         $previous_offer_state = $this->get_offer_state();

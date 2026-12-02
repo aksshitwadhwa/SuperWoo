@@ -397,6 +397,24 @@ function superwoo_cart_offer_state() {
     return (new SuperWoo_Bundle_Offers())->get_cart_offer_state($cart);
 }
 
+/**
+ * Shipping text for the drawer summary. WooCommerce's
+ * get_cart_shipping_total() prints "Free!" whenever the shipping total is 0,
+ * including before any rate is calculated (no address yet). That promised free
+ * delivery on carts that pay a flat rate at checkout.
+ */
+function superwoo_cart_shipping_label($cart) {
+    if (!is_object($cart) || !method_exists($cart, 'needs_shipping') || !$cart->needs_shipping()) {
+        return is_object($cart) && method_exists($cart, 'get_cart_shipping_total') ? $cart->get_cart_shipping_total() : '';
+    }
+    $has_rate = method_exists($cart, 'has_calculated_shipping') && $cart->has_calculated_shipping()
+        && method_exists($cart, 'get_shipping_methods') && !empty($cart->get_shipping_methods());
+    if (!$has_rate) {
+        return esc_html__('Calculated at checkout', 'superwoo');
+    }
+    return $cart->get_cart_shipping_total();
+}
+
 function superwoo_cart_total_html() {
     $cart = superwoo_get_cart();
     if (!$cart) {
@@ -418,7 +436,7 @@ function superwoo_cart_total_html() {
         </div>
         <div class="superwoo-cart-total__row">
             <span><?php esc_html_e('Shipping', 'superwoo'); ?></span>
-            <strong><?php echo wp_kses_post($cart->get_cart_shipping_total()); ?></strong>
+            <strong><?php echo wp_kses_post(superwoo_cart_shipping_label($cart)); ?></strong>
         </div>
         <?php if ($summary['fees'] > 0) : ?>
             <div class="superwoo-cart-total__row">
