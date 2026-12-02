@@ -5,7 +5,7 @@
         <strong><?php esc_html_e('Your Cart', 'superwoo'); ?></strong>
         <span class="superwoo-cart-count" data-count="<?php echo esc_attr(superwoo_cart_count()); ?>"><?php echo esc_html(superwoo_cart_count()); ?></span>
     </div>
-    <button type="button" class="superwoo-cart-close" data-superwoo-close-cart aria-label="<?php esc_attr_e('Close cart', 'superwoo'); ?>">×</button>
+    <button type="button" class="superwoo-cart-close" data-superwoo-close-cart aria-label="<?php esc_attr_e('Close cart', 'superwoo'); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>
 
 <div class="superwoo-cart-live" aria-live="polite"></div>
@@ -86,7 +86,9 @@
                                 <?php if ($show_sale_price) : ?><del><?php echo wp_kses_post(wc_price($regular_unit_price)); ?></del><?php endif; ?>
                                 <strong><?php echo wp_kses_post(wc_price($unit_price)); ?></strong>
                                 <?php if ($show_sale_price && !empty($settings['show_discount_percentage']) && $sale_percent > 0) : ?><span class="superwoo-cart-item__sale-badge"><?php echo esc_html(sprintf(__('%d%% off', 'superwoo'), $sale_percent)); ?></span><?php endif; ?>
-                                <span class="superwoo-cart-item__price-label"><?php echo esc_html(sprintf(_n('%d item', '%d items', $quantity, 'superwoo'), $quantity)); ?> · <?php echo wp_kses_post(wc_price($payable_line_total)); ?></span>
+                                <?php if ($quantity > 1) : ?>
+                                    <span class="superwoo-cart-item__price-label"><?php echo esc_html(sprintf(_n('%d item', '%d items', $quantity, 'superwoo'), $quantity)); ?> · <?php echo wp_kses_post(wc_price($payable_line_total)); ?></span>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -99,7 +101,7 @@
                                 <input type="number" min="1" step="1" value="<?php echo esc_attr(max(1, absint($cart_item['quantity']))); ?>" aria-label="<?php echo esc_attr(sprintf(__('Quantity for %s', 'superwoo'), $product->get_name())); ?>" data-superwoo-qty-committed="<?php echo esc_attr(max(1, absint($cart_item['quantity']))); ?>" data-superwoo-qty-input>
                                 <button type="button" data-superwoo-qty-plus aria-label="<?php esc_attr_e('Increase quantity', 'superwoo'); ?>">+</button>
                             </div>
-                            <button type="button" class="superwoo-remove-item" data-superwoo-remove-item aria-label="<?php esc_attr_e('Remove item', 'superwoo'); ?>">×</button>
+                            <button type="button" class="superwoo-remove-item" data-superwoo-remove-item aria-label="<?php esc_attr_e('Remove item', 'superwoo'); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
                         <?php endif; ?>
                     </div>
                 </div>
