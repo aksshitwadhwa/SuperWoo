@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.53",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.53.zip",
+  "sha256": "7209c8209167879dc15c0f970466b0d62f37842f0e09cc7ece1ade15790d902b",
+  "package_size": 351704,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Shoppers with an open cart get the new cart drawer right after a SuperWoo update"
+}
