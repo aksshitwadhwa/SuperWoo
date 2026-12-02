@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.64",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.64.zip",
+  "sha256": "eb2a85c9eb0cfb142eb7262ebad7e703dd9e037d130df0b911530809394e4517",
+  "package_size": 356040,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Rollback to 1.6.61 code"
+}
