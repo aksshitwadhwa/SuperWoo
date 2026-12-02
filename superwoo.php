@@ -76,6 +76,7 @@ require_once SUPERWOO_PATH . 'includes/class-shortcodes.php';
 require_once SUPERWOO_PATH . 'includes/class-bundle-offers.php';
 require_once SUPERWOO_PATH . 'includes/class-cart-drawer.php';
 require_once SUPERWOO_PATH . 'includes/class-buy-now-cart.php';
+require_once SUPERWOO_PATH . 'includes/class-session-guard.php';
 require_once SUPERWOO_PATH . 'includes/class-cart-trace.php';
 require_once SUPERWOO_PATH . 'includes/class-magic-checkout-guard.php';
 require_once SUPERWOO_PATH . 'includes/class-product-content.php';
