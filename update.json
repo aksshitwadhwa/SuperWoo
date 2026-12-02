@@ -1,12 +1,12 @@
 {
   "name": "SuperWoo",
   "slug": "superwoo",
-  "version": "1.6.63",
+  "version": "1.6.65",
   "requires": "6.2",
   "requires_php": "7.4",
-  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.63.zip",
-  "sha256": "eba3751ad251afcdf7e68abdc33dd02ecd412bb7bfdfb2aad3ed39893b8488d2",
-  "package_size": 356889,
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.65.zip",
+  "sha256": "1afe7c3fc78803440940910ffa1ddeb6d4e93277bcd26a118703b3ca7379ed1a",
+  "package_size": 358226,
   "homepage": "https://digtize.com/plugins/superwoo/",
-  "description": "Signed-in carts no longer turn into an abandoned Buy Now product; temporary admin cart diagnostic"
+  "description": "Carts no longer overwritten by background jobs; product-page quantity respected"
 }
