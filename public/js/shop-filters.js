@@ -21,25 +21,49 @@
                     window.sessionStorage.removeItem(openStateKey);
                 }
             } catch (error) {}
-            toggle.addEventListener('click', function () {
-                var open = shell.classList.toggle('is-open');
+            var setOpen = function (open) {
+                shell.classList.toggle('is-open', open);
                 toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                document.documentElement.classList.toggle('superwoo-filters-open', open);
+            };
+            if (shell.classList.contains('is-open')) {
+                setOpen(true);
+            }
+            toggle.addEventListener('click', function () {
+                setOpen(!shell.classList.contains('is-open'));
+            });
+            shell.querySelectorAll('[data-superwoo-filter-close]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    setOpen(false);
+                    toggle.focus();
+                });
             });
             shell.addEventListener('click', function (event) {
                 if (event.target === shell && shell.classList.contains('is-open')) {
-                    shell.classList.remove('is-open');
-                    toggle.setAttribute('aria-expanded', 'false');
+                    setOpen(false);
                     toggle.focus();
                 }
             });
             shell.addEventListener('keydown', function (event) {
                 if ('Escape' === event.key && shell.classList.contains('is-open')) {
-                    shell.classList.remove('is-open');
-                    toggle.setAttribute('aria-expanded', 'false');
+                    setOpen(false);
                     toggle.focus();
                 }
             });
         }
+
+        // "Show all (n)" for long option lists.
+        form.querySelectorAll('[data-superwoo-filter-more]').forEach(function (button) {
+            var list = button.parentNode.querySelector('[data-superwoo-filter-list]');
+            if (!list) {
+                return;
+            }
+            button.addEventListener('click', function () {
+                var collapsed = list.classList.toggle('is-collapsed');
+                button.textContent = collapsed ? button.dataset.more : button.dataset.less;
+                button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            });
+        });
 
         var timer = null;
         var submitting = false;
@@ -52,7 +76,7 @@
             var lower = Number(slider.dataset.min || 0);
             var upper = Number(slider.dataset.max || 0);
             var currency = slider.dataset.currency || 'USD';
-            function format(value) { return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency, maximumFractionDigits: 2 }).format(value); }
+            function format(value) { var whole = Math.round(value) === Number(value); return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(value); }
             function update(source) {
                 var min = Number(minimum.value);
                 var max = Number(maximum.value);
