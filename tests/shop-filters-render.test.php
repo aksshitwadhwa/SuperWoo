@@ -31,6 +31,7 @@ check(strpos($html,'superwoo-shop-filters__count">11<')!==false, 'categories mus
 check(strpos($html,'is-collapsible is-collapsed')!==false && strpos($html,'Show all (10)')!==false, 'long lists must collapse behind Show all');
 check(substr_count($html,'<details class="superwoo-shop-filters__section"')>=5, 'sections must be collapsible');
 check(strpos($html,'data-superwoo-filter-close')!==false, 'mobile sheet needs a close control');
+check(strpos($html,'class="superwoo-shop-filters-shell is-mobile-ready"')!==false, 'shell must start collapsed on mobile before scripts run');
 check(strpos($html,'superwoo-shop-filters__mobile-count">5<')!==false, 'mobile Filter button must show the active count');
 check(preg_match('/<legend class="screen-reader-text">Categories<\/legend>/', $html)===1, 'fieldsets keep an accessible legend');
 
