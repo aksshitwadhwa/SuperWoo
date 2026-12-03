@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.71",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.71.zip",
+  "sha256": "670b59c408a86208577de6aa725600ed453a81b50cd32887b4f814ceefb6804c",
+  "package_size": 359597,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Redesigned shop filters"
+}
