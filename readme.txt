@@ -4,7 +4,7 @@ Tags: woocommerce, cart drawer, product benefits, faq, bundle discounts
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.71
+Stable tag: 1.6.73
 License: GPLv2 or later
 
 SuperWoo adds WooCommerce product benefit icons, how-to content, product FAQs, shoppable videos, bundle offer rules, cart notices, and an AJAX cart drawer.
@@ -57,6 +57,9 @@ Elementor:
 5. Configure offer rules under WooCommerce > Offers.
 
 == Changelog ==
+
+= 1.6.73 =
+* Shop filters start collapsed on mobile, so phones show the Filter button instead of the full panel while page optimizers delay scripts.
 
 = 1.6.71 =
 * Redesigned shop filters: removable active-filter chips with Clear all, collapsible sections, category counts, Show all for long lists, chip-style options, a sticky desktop panel and a mobile bottom sheet opened from a Filter button above the bottom nav.
