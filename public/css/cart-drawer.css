@@ -2798,3 +2798,85 @@ color-mix(in srgb, var(--superwoo-mobile-bottom-nav-active) 16%, #ffffff) !impor
         transition: none;
     }
 }
+
+/* ------------------------------------------------------------------
+ * Mobile bottom nav refresh (Dec 2026): slimmer frosted bar, no dividers,
+ * smaller icons, an accent pill behind the active tab, and the cart badge
+ * pinned to the bag's corner.
+ * ------------------------------------------------------------------ */
+@media (max-width: 767px) {
+    :root {
+        --superwoo-mobile-bottom-nav-height: 68px;
+    }
+
+    .superwoo-mobile-bottom-nav {
+        -webkit-backdrop-filter: saturate(180%) blur(14px);
+        backdrop-filter: saturate(180%) blur(14px);
+        background: rgba(255, 255, 255, 0.96);
+        border-radius: 20px 20px 0 0;
+        border-top: 1px solid rgba(15, 23, 42, 0.08);
+        box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+        gap: 4px;
+        padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .superwoo-mobile-bottom-nav__item:not(:first-child)::before {
+        content: none;
+        display: none;
+    }
+
+    .superwoo-mobile-bottom-nav__item,
+    button.superwoo-mobile-bottom-nav__item {
+        -webkit-tap-highlight-color: transparent;
+        border-radius: 14px !important;
+        gap: 3px;
+        justify-content: center;
+        min-height: 54px;
+        padding: 4px 2px !important;
+    }
+
+    .superwoo-mobile-bottom-nav__icon {
+        border-radius: 999px;
+        height: 30px;
+        transition: background-color 0.2s ease, transform 0.15s ease;
+        width: 52px;
+    }
+
+    .superwoo-mobile-bottom-nav__icon svg {
+        height: 22px;
+        stroke-width: 1.9;
+        width: 22px;
+    }
+
+    .superwoo-mobile-bottom-nav__label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+    }
+
+    .superwoo-mobile-bottom-nav__item.is-active {
+        color: var(--superwoo-mobile-bottom-nav-accent) !important;
+    }
+
+    .superwoo-mobile-bottom-nav__item.is-active .superwoo-mobile-bottom-nav__icon {
+        background: color-mix(in srgb, var(--superwoo-mobile-bottom-nav-accent) 12%, #ffffff);
+    }
+
+    .superwoo-mobile-bottom-nav__item.is-active .superwoo-mobile-bottom-nav__label {
+        font-weight: 700;
+    }
+
+    .superwoo-mobile-bottom-nav__item:active .superwoo-mobile-bottom-nav__icon {
+        transform: scale(0.94);
+    }
+
+    .superwoo-mobile-bottom-nav__icon > .superwoo-cart-count {
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+        font-size: 10px;
+        font-weight: 800;
+        min-height: 18px;
+        min-width: 18px;
+        right: 6px;
+        top: -4px;
+    }
+}
