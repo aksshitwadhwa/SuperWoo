@@ -1,12 +1,12 @@
 {
   "name": "SuperWoo",
   "slug": "superwoo",
-  "version": "1.6.67",
+  "version": "1.6.69",
   "requires": "6.2",
   "requires_php": "7.4",
-  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.67.zip",
-  "sha256": "047bd45822003660e8c07cbfc910f121285e415ea22909f5d9c269b95b5596d5",
-  "package_size": 355306,
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.69.zip",
+  "sha256": "a07a5263ae3df0dd6ab146457b20a2eb342475fa756a77e200c172dc235691ad",
+  "package_size": 355851,
   "homepage": "https://digtize.com/plugins/superwoo/",
-  "description": "Removes the temporary admin cart diagnostic"
+  "description": "Refreshed mobile bottom navigation"
 }

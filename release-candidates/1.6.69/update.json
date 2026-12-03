@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.69",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.69.zip",
+  "sha256": "a07a5263ae3df0dd6ab146457b20a2eb342475fa756a77e200c172dc235691ad",
+  "package_size": 355851,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Refreshed mobile bottom navigation"
+}
