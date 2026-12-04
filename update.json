@@ -1,12 +1,12 @@
 {
   "name": "SuperWoo",
   "slug": "superwoo",
-  "version": "1.6.73",
+  "version": "1.6.75",
   "requires": "6.2",
   "requires_php": "7.4",
-  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.73.zip",
-  "sha256": "d39c109ae44f3c7a23b2a8bdeb60b0ba91bbd4903fb96e72216ea644718a8580",
-  "package_size": 359754,
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.75.zip",
+  "sha256": "3e423b1ecfa3b368ef385267ef57a724fa14fe87b3301e56ad10183f03dbb9c7",
+  "package_size": 359938,
   "homepage": "https://digtize.com/plugins/superwoo/",
-  "description": "Shop filters start collapsed on mobile"
+  "description": "Cart drawer shows the real shipping rate before checkout"
 }
