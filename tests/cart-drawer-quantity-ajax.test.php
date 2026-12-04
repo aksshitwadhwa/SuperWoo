@@ -185,8 +185,10 @@ check($drawer->get_cart_notice_message() === '', 'delivery message still appeare
 WC()->cart->shipping_total = 0;
 check($drawer->get_delivery_progress()['message'] === 'Free delivery is applied to this order.', 'calculated free shipping was not reflected in the notice');
 WC()->cart->shipping_calculated = false;
+check($drawer->get_delivery_progress()['message'] === 'Free delivery is applied to this order.', 'free shipping rate from the default location was ignored until an address was typed');
+WC()->cart->shipping_methods = [];
 $pending_delivery = $drawer->get_delivery_progress();
-check(!empty($pending_delivery) && empty($pending_delivery['applied']) && strpos($pending_delivery['message'], 'INR100') !== false, 'pending delivery progress disappeared before shipping rates were calculated');
+check(!empty($pending_delivery) && empty($pending_delivery['applied']) && strpos($pending_delivery['message'], 'INR100') !== false, 'pending delivery progress disappeared before any shipping rate existed');
 
 SuperWoo_Buy_Now_Cart::$restorations = [];
 $_POST = ['action' => 'superwoo_refresh_cart_drawer', 'nonce' => 'valid'];
