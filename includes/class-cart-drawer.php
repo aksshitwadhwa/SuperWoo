@@ -615,6 +615,21 @@ class SuperWoo_Cart_Drawer {
         return '';
     }
 
+    /**
+     * True once WooCommerce has a chosen shipping rate for this cart. Rates exist
+     * as soon as the shopper's location (or the store's default customer location)
+     * matches a shipping zone; an address typed at checkout is not required.
+     */
+    public static function cart_has_shipping_rate($cart) {
+        if (!is_object($cart) || !method_exists($cart, 'get_shipping_methods')) {
+            return false;
+        }
+        if (method_exists($cart, 'show_shipping') && !$cart->show_shipping()) {
+            return false;
+        }
+        return !empty($cart->get_shipping_methods());
+    }
+
     /** Delivery belongs to the shared progress card, never the top banner. */
     public function get_delivery_progress() {
         $threshold = $this->get_free_delivery_threshold();
@@ -627,8 +642,8 @@ class SuperWoo_Cart_Drawer {
         }
         $subtotal = $this->get_notice_cart_subtotal();
         // Only announce unlocked delivery after WooCommerce has calculated a
-        // real zero-cost shipping rate for this cart and destination.
-        if (WC()->cart->has_calculated_shipping() && WC()->cart->get_shipping_methods() && (float) WC()->cart->get_shipping_total() <= 0 && (float) WC()->cart->get_shipping_tax() <= 0) {
+        // real zero-cost shipping rate for this cart.
+        if (self::cart_has_shipping_rate(WC()->cart) && (float) WC()->cart->get_shipping_total() <= 0 && (float) WC()->cart->get_shipping_tax() <= 0) {
             return ['message' => __('Free delivery is applied to this order.', 'superwoo'), 'current' => $subtotal, 'target' => $threshold, 'applied' => true];
         }
 

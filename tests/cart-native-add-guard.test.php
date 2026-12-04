@@ -43,6 +43,9 @@ class Ship_Cart {
     public function get_cart_shipping_total() { return $this->total > 0 ? 'INR' . $this->total : 'Free!'; }
 }
 check(superwoo_cart_shipping_label(new Ship_Cart(false, [], 0)) === 'Calculated at checkout', 'uncalculated shipping still shown as Free!');
+// Guests have no address yet; a rate from the default customer location is still real.
+check(superwoo_cart_shipping_label(new Ship_Cart(false, ['flat_rate'], 75)) === 'INR75', 'flat rate hidden until the shopper types an address');
+check(superwoo_cart_shipping_label(new Ship_Cart(false, ['free_shipping'], 0)) === 'Free!', 'free shipping rate hidden until the shopper types an address');
 check(superwoo_cart_shipping_label(new Ship_Cart(true, [], 0)) === 'Calculated at checkout', 'no shipping rate still shown as Free!');
 check(superwoo_cart_shipping_label(new Ship_Cart(true, ['flat_rate'], 75)) === 'INR75', 'calculated flat rate not shown');
 check(superwoo_cart_shipping_label(new Ship_Cart(true, ['free_shipping'], 0)) === 'Free!', 'calculated free shipping not shown as Free!');

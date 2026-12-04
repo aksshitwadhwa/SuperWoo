@@ -400,16 +400,14 @@ function superwoo_cart_offer_state() {
 /**
  * Shipping text for the drawer summary. WooCommerce's
  * get_cart_shipping_total() prints "Free!" whenever the shipping total is 0,
- * including before any rate is calculated (no address yet). That promised free
+ * including before any rate exists (no zone matched yet). That promised free
  * delivery on carts that pay a flat rate at checkout.
  */
 function superwoo_cart_shipping_label($cart) {
     if (!is_object($cart) || !method_exists($cart, 'needs_shipping') || !$cart->needs_shipping()) {
         return is_object($cart) && method_exists($cart, 'get_cart_shipping_total') ? $cart->get_cart_shipping_total() : '';
     }
-    $has_rate = method_exists($cart, 'has_calculated_shipping') && $cart->has_calculated_shipping()
-        && method_exists($cart, 'get_shipping_methods') && !empty($cart->get_shipping_methods());
-    if (!$has_rate) {
+    if (!SuperWoo_Cart_Drawer::cart_has_shipping_rate($cart)) {
         return esc_html__('Calculated at checkout', 'superwoo');
     }
     return $cart->get_cart_shipping_total();
