@@ -45,6 +45,8 @@ def container(children, inner=False, **s):
     return {"id": uid(), "elType": "container", "settings": settings, "elements": children, "isInner": inner}
 
 
+GALLERY_CSS = ".woocommerce div.product div.images .woocommerce-product-gallery__image:nth-child(n+2) {\r\n    width: 100%!important;\r\n}\r\n.elementor-kit-111 button,\r\n.elementor-kit-111 input[type=\"button\"],\r\n.elementor-kit-111 input[type=\"submit\"],\r\n.elementor-kit-111 .elementor-button {\r\n    background-image: none !important;\r\n}\r\n\r\n.slick-list.draggable {\r\n    border-radius: 10px !important;\r\n}\r\n\r\n.woo-product-gallery-slider img {\r\n    border-radius: 10px;\r\n}\r\n\r\ni.flaticon-back.slick-arrow {\r\n    margin-left: -30px;\r\n}\r\n\r\ni.flaticon-right-arrow.slick-arrow {\r\n    margin-right: -30px;\r\n}\r\n\r\n@media (max-width: 767px) {\r\n\r\n    i.flaticon-back.slick-arrow {\r\n        margin-left: -15px;\r\n    }\r\n\r\n    i.flaticon-right-arrow.slick-arrow {\r\n        margin-right: -15px;\r\n    }\r\n\r\n}\r\n.slick-prev.slick-arrow,\r\n.slick-next.slick-arrow {\r\n    display: none !important;\r\n}"
+
 SECTION_PAD = box(0, 32, 0, 32)
 SECTION_PAD_MOBILE = box(0, 16, 0, 16)
 
@@ -105,6 +107,10 @@ gallery = container([
         "sticky_on": ["desktop", "tablet"],
         "sticky_parent": "yes",
         "sticky_offset": 24,
+        # Copied unchanged from the previous template #1065: the Woo Product
+        # Gallery Slider plugin needs it to size its slides, or the main
+        # image collapses to thumbnail width on some products.
+        "custom_css": GALLERY_CSS,
     }),
 ], inner=True, width={"unit": "%", "size": 50, "sizes": []}, width_tablet={"unit": "%", "size": 100, "sizes": []}, width_mobile={"unit": "%", "size": 100, "sizes": []})
 
