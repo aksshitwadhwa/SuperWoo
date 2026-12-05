@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.75",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.75.zip",
+  "sha256": "3e423b1ecfa3b368ef385267ef57a724fa14fe87b3301e56ad10183f03dbb9c7",
+  "package_size": 359938,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Cart drawer shows the real shipping rate before checkout"
+}

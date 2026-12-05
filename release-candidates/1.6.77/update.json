@@ -1,0 +1,12 @@
+{
+  "name": "SuperWoo",
+  "slug": "superwoo",
+  "version": "1.6.77",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "package": "https://digtize.com/plugins/superwoo/SuperWoo-1.6.77.zip",
+  "sha256": "2db14b6415695959532ff427215de625387d078d27aa4fe2b22f12db1847a4f8",
+  "package_size": 359941,
+  "homepage": "https://digtize.com/plugins/superwoo/",
+  "description": "Cart drawer uses the outline bag icon"
+}
