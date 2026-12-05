@@ -1,7 +1,7 @@
 <?php defined('ABSPATH') || exit; ?>
 <div class="superwoo-cart-drawer__header">
     <div class="superwoo-cart-title">
-        <span class="superwoo-cart-title__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M2 3h2l2.2 12.2A2.2 2.2 0 0 0 8.4 17h9.8a2.2 2.2 0 0 0 2.1-1.6L22 8H6M9 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm8 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></span>
+        <span class="superwoo-cart-title__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg></span>
         <strong><?php esc_html_e('Your Cart', 'superwoo'); ?></strong>
         <span class="superwoo-cart-count" data-count="<?php echo esc_attr(superwoo_cart_count()); ?>"><?php echo esc_html(superwoo_cart_count()); ?></span>
     </div>
@@ -13,7 +13,7 @@
 
 <?php if ($cart->is_empty()) : ?>
     <div class="superwoo-cart-empty">
-        <span class="superwoo-cart-empty__icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M5 7h5l5 25h22l6-18H13M18 39a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm17 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg></span>
+        <span class="superwoo-cart-empty__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg></span>
         <h3><?php esc_html_e('Your cart is waiting!', 'superwoo'); ?></h3>
         <p><?php esc_html_e('Explore the store and find something you will love.', 'superwoo'); ?></p>
         <a class="superwoo-cart-primary" href="<?php echo esc_url(wc_get_page_permalink('shop')); ?>"><?php esc_html_e('Continue Shopping', 'superwoo'); ?></a>

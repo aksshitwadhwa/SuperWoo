@@ -111,9 +111,14 @@ body.single-product form.cart .single_add_to_cart_button.superwoo-product-adding
 }
 
 .superwoo-cart-shell .superwoo-cart-title__icon svg {
-    fill: currentColor;
-    height: 20px;
-    width: 20px;
+    /* Same outline bag as the mobile bottom nav cart. */
+    fill: none;
+    height: 19px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.9;
+    width: 19px;
 }
 
 .superwoo-cart-shell .superwoo-cart-item__name,
@@ -1341,12 +1346,12 @@ body.superwoo-cart-open .superwoo-mobile-bottom-nav {
 
 .superwoo-cart-shell .superwoo-cart-empty__icon svg {
     fill: none;
-    height: 34px;
+    height: 30px;
     stroke: currentColor;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 2.5;
-    width: 34px;
+    stroke-width: 1.7;
+    width: 30px;
 }
 
 .superwoo-cart-shell .superwoo-cart-empty p {
